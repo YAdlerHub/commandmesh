@@ -5,9 +5,9 @@ platform for your AI CLIs, model subscriptions, computers and phone.
 
 > **Status: P2.** The shell, the daemon, the mesh protocol, the node agent, the **Mesh** view
 > (view 5 of 6) and the **Electron desktop app** (tray, `Ctrl+Shift+Space` quick command bar,
-> window memory, local agent) work end to end and are verified on Linux. A Windows CI workflow
-> builds the installer and smoke-launches the installed app (its result is reported in the PR);
-> installing it on a real PC is still the final check. The other
+> window memory, local agent) work end to end and are verified on Linux. Windows CI builds the
+> installers, installs them silently and smoke-launches the installed app; trying it on a real PC
+> (tray icon, shortcut) is still the final check. The other
 > five views are not built yet, and the app says so instead of faking them. Live progress:
 > [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
