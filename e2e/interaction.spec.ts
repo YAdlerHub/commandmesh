@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 import { resetWorkspace, send, signIn, uuid, workspace } from './workspace.ts';
 
@@ -285,5 +285,251 @@ test.describe('split view', () => {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+});
+
+/** The tabs of one tier in a Space, as the daemon holds them, in order. */
+async function titles(tier: 'favorite' | 'pinned' | 'today', spaceId?: string): Promise<string[]> {
+  const { state } = await workspace();
+  return state.tabs
+    .filter((t) => t.tier === tier && (tier === 'favorite' || t.spaceId === spaceId))
+    .map((t) => t.title);
+}
+
+type Where = 'middle' | 'upper' | 'lower' | 'left' | 'right';
+
+/**
+ * A real drag: press, move in small steps past the activation distance, move to the target, and
+ * (unless told to hold) release. `at` picks the part of the target to release over.
+ */
+async function drag(
+  page: Page,
+  source: Locator,
+  target: Locator,
+  { at = 'middle', release = true }: { at?: Where; release?: boolean } = {},
+): Promise<void> {
+  const from = await source.boundingBox();
+  const to = await target.boundingBox();
+  if (!from || !to) throw new Error('cannot drag: an end of the drag is not on screen');
+  const x = {
+    left: to.x + 4,
+    right: to.x + to.width - 4,
+    middle: to.x + to.width / 2,
+    upper: to.x + to.width / 2,
+    lower: to.x + to.width / 2,
+  }[at];
+  const y = {
+    upper: to.y + 3,
+    lower: to.y + to.height - 3,
+    middle: to.y + to.height / 2,
+    left: to.y + to.height / 2,
+    right: to.y + to.height / 2,
+  }[at];
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 9, from.y + from.height / 2 + 9, { steps: 4 });
+  await page.mouse.move(x, y, { steps: 14 });
+  if (release) await page.mouse.up();
+}
+
+const link = (page: Page, title: string) => page.getByRole('link', { name: title, exact: true });
+const zone = (page: Page, name: 'favorites' | 'pinned' | 'today') =>
+  page.getByTestId(`${name}-zone`);
+
+test.describe('drag and drop', () => {
+  test('dragging a tab over another reorders the list, and the daemon keeps the order', async ({
+    page,
+  }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two', 'Three']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    // Tabs open at the top of Today, so the list reads Three, Two, One.
+    expect(await titles('today', spaceId)).toEqual(['Three', 'Two', 'One']);
+    const before = page.url();
+
+    await drag(page, row(page, 'One'), row(page, 'Three'));
+    await expect(page.getByTestId('tab-row').locator('a')).toHaveText(['One', 'Three', 'Two']);
+    await expect.poll(() => titles('today', spaceId)).toEqual(['One', 'Three', 'Two']);
+    // A drag is not a click: nothing was opened.
+    expect(page.url()).toBe(before);
+
+    await page.reload();
+    await expect(page.getByTestId('tab-row').locator('a')).toHaveText(['One', 'Three', 'Two']);
+  });
+
+  test('a drag shows where the tab would land before it is released, and Escape cancels it', async ({
+    page,
+  }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two', 'Three']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await row(page, 'One').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Pin to Space' }).click();
+    await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(1);
+
+    await drag(page, row(page, 'Two'), row(page, 'One'), { at: 'upper', release: false });
+    await expect(page.getByTestId('drop-line')).toHaveCount(1);
+    await expect(zone(page, 'pinned')).toHaveAttribute('data-drop-target', 'true');
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(page.getByTestId('drop-line')).toHaveCount(0);
+    expect(await titles('pinned', spaceId)).toEqual(['One']);
+    expect(await titles('today', spaceId)).toEqual(['Three', 'Two']);
+  });
+
+  test('Today to Pinned and back pins and unpins, at the place it is released', async ({
+    page,
+  }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two', 'Three']);
+    await send(
+      { type: 'tab.move', id: ids[0] ?? '', tier: 'pinned' },
+      { type: 'tab.move', id: ids[1] ?? '', tier: 'pinned' },
+    );
+    await signIn(page, `/s/${spaceId}/t/${ids[2]}`);
+    expect(await titles('pinned', spaceId)).toEqual(['One', 'Two']);
+
+    // Drop Three on the lower half of One: pinned between One and Two.
+    await drag(page, row(page, 'Three'), row(page, 'One'), { at: 'lower' });
+    await expect.poll(() => titles('pinned', spaceId)).toEqual(['One', 'Three', 'Two']);
+    expect(await titles('today', spaceId)).toEqual([]);
+    await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(3);
+
+    // And out again, onto the empty Today area.
+    await drag(page, row(page, 'Two'), zone(page, 'today'));
+    await expect.poll(() => titles('today', spaceId)).toEqual(['Two']);
+    expect(await titles('pinned', spaceId)).toEqual(['One', 'Three']);
+  });
+
+  test('dropping a tab on Favorites makes it a Favorite that every Space shows', async ({
+    page,
+  }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await expect(page.getByTestId('favorites-empty')).toBeVisible();
+
+    await drag(page, row(page, 'Two'), zone(page, 'favorites'));
+    await expect(page.getByTestId('favorite-tile')).toHaveCount(1);
+    await expect(page.getByTestId('favorites-empty')).toHaveCount(0);
+    await expect.poll(() => titles('favorite')).toEqual(['Two']);
+    expect(await titles('today', spaceId)).toEqual(['One']);
+
+    // A second one joins after the first, and tiles can be reordered by dragging.
+    await drag(page, row(page, 'One'), page.getByTestId('favorite-tile').first(), { at: 'right' });
+    await expect.poll(() => titles('favorite')).toEqual(['Two', 'One']);
+    await drag(
+      page,
+      page.getByTestId('favorite-tile').nth(1),
+      page.getByTestId('favorite-tile').first(),
+    );
+    await expect.poll(() => titles('favorite')).toEqual(['One', 'Two']);
+    await expect(page.getByTestId('favorite-tile').first().getByRole('link')).toHaveAttribute(
+      'aria-label',
+      'One',
+    );
+  });
+
+  test('dropping a tab on another Space sends it there; dragging Spaces reorders them', async ({
+    page,
+  }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two']);
+    const lab = uuid();
+    await send({ type: 'space.create', id: lab, name: 'Lab', icon: 'flask', accent: 'amber' });
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+
+    await drag(page, row(page, 'Two'), page.getByRole('button', { name: 'Lab', exact: true }));
+    await expect(row(page, 'Two')).toHaveCount(0);
+    await expect.poll(() => titles('today', lab)).toEqual(['Two']);
+    expect(await titles('today', spaceId)).toEqual(['One']);
+
+    const home = page.getByRole('button', { name: 'Home', exact: true });
+    await drag(page, home, page.getByRole('button', { name: 'Lab', exact: true }));
+    await expect
+      .poll(async () => (await workspace()).state.spaces.map((s) => s.name))
+      .toEqual(['Lab', 'Home']);
+    await expect(page.getByTestId('space-button').first()).toHaveAttribute('aria-label', 'Lab');
+    // Reordering Spaces did not change which one is open.
+    await expect(page.getByTestId('breadcrumb')).toContainText('Home');
+  });
+
+  test('a drop the rules refuse says why and changes nothing', async ({ page, budget }) => {
+    // The daemon's refusal is the expected 409 here, and the browser logs it.
+    budget.allow(/http 409/);
+    budget.allow(/Failed to load resource/);
+    const spaceId = await homeSpace();
+    const many = Array.from({ length: 12 }, () => uuid());
+    const extra = uuid();
+    await send(
+      ...many.map((id, i) => ({
+        type: 'tab.open' as const,
+        id,
+        spaceId,
+        kind: 'settings',
+        title: `Fav ${i + 1}`,
+      })),
+      { type: 'tab.open', id: extra, spaceId, kind: 'settings', title: 'Extra' },
+    );
+    // A request carries at most 20 commands.
+    await send(...many.map((id) => ({ type: 'tab.move' as const, id, tier: 'favorite' as const })));
+    await signIn(page, `/s/${spaceId}/t/${extra}`);
+    await expect(page.getByTestId('favorite-tile')).toHaveCount(12);
+
+    await drag(page, row(page, 'Extra'), zone(page, 'favorites'));
+    await expect(page.getByTestId('workspace-notice')).toContainText('At most 12 favorites');
+    await expect(page.getByTestId('favorite-tile')).toHaveCount(12);
+    await expect(row(page, 'Extra')).toHaveCount(1);
+    expect(await titles('today', spaceId)).toEqual(['Extra']);
+  });
+
+  test('a small movement is still a click: the tab opens, nothing is dragged', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    const target = link(page, 'Two');
+    const box = await target.boundingBox();
+    if (!box) throw new Error('no box');
+    await page.mouse.move(box.x + 20, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 23, box.y + 12, { steps: 3 }); // under the 6 px threshold
+    await page.mouse.up();
+    await expect(page).toHaveURL(new RegExp(`/t/${ids[1]}$`));
+    expect(await titles('today', spaceId)).toEqual(['Two', 'One']);
+  });
+
+  test('Ctrl+Shift+Up/Down moves the focused tab and keeps focus on it', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two', 'Three']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await expect(page.getByTestId('frame')).toBeVisible();
+    const two = link(page, 'Two');
+    await two.focus();
+    await expect(two).toHaveAttribute('href', /.+/);
+
+    await page.keyboard.press('Control+Shift+ArrowDown');
+    await expect.poll(() => titles('today', spaceId)).toEqual(['Three', 'One', 'Two']);
+    await expect(two).toBeFocused();
+    await expect(page.getByTestId('sidebar-announce')).toHaveText('Two moved to position 3 of 3.');
+
+    await page.keyboard.press('Control+Shift+ArrowUp');
+    await page.keyboard.press('Control+Shift+ArrowUp');
+    await expect.poll(() => titles('today', spaceId)).toEqual(['Two', 'Three', 'One']);
+    await expect(two).toBeFocused();
+    // At the top there is nowhere to go: nothing changes and nothing is announced anew.
+    await page.keyboard.press('Control+Shift+ArrowUp');
+    expect(await titles('today', spaceId)).toEqual(['Two', 'Three', 'One']);
+    // Rows know their place for assistive technology.
+    await expect(row(page, 'Two')).toHaveAttribute('aria-posinset', '1');
+    await expect(row(page, 'Two')).toHaveAttribute('aria-setsize', '3');
+  });
+
+  test('the sidebar has no accessibility violations while a tab is held over a list', async ({
+    page,
+  }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await drag(page, row(page, 'Two'), zone(page, 'favorites'), { release: false });
+    await expect(zone(page, 'favorites')).toHaveAttribute('data-drop-target', 'true');
+    const { default: AxeBuilder } = await import('@axe-core/playwright');
+    const results = await new AxeBuilder({ page })
+      .include('[data-testid="sidebar"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    await page.mouse.up();
   });
 });

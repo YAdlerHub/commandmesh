@@ -217,6 +217,7 @@ test.describe('tabs and the command bar', () => {
     await tile.click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Remove from Favorites' }).click();
     await expect(page.getByTestId('favorites')).toHaveCount(0);
+    await expect(page.getByTestId('favorites-empty')).toBeVisible(); // the area stays, as a drop target
     await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(1);
     expect((await workspace()).state.tabs[0]).toMatchObject({ tier: 'pinned', spaceId: lab });
 

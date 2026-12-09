@@ -1,9 +1,11 @@
 import type { Space, Tab } from '@aetheros/shared';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
+import { reorderKey } from './dnd.ts';
 import { Icon } from './icons.tsx';
 import { Menu, type MenuItem } from './Menu.tsx';
 import { tabPath } from './paths.ts';
+import { SortableItem, useAnnounce } from './SidebarDnd.tsx';
 import type { Actions } from './useActions.ts';
 
 export function tabMenuItems(
@@ -125,25 +127,52 @@ function RenameBox({
   );
 }
 
+/**
+ * Ctrl/Cmd+Shift+Up/Down on a focused tab moves it one place. The row is re-created in its new
+ * place, so focus is put back, and the new position is said aloud for screen readers.
+ */
+function useReorderKey(tab: Tab, actions: Actions) {
+  const announce = useAnnounce();
+  return (e: React.KeyboardEvent<HTMLAnchorElement>): void => {
+    const delta = reorderKey(e.nativeEvent);
+    if (delta === null) return;
+    e.preventDefault();
+    const step = actions.reorder(tab, delta);
+    if (!step) return;
+    announce(`${tab.title} moved to position ${step.position} of ${step.size}.`);
+    const link = e.currentTarget;
+    setTimeout(() => link.focus(), 0);
+  };
+}
+
 export function TabRow({
   tab,
   active,
   spaceId,
   spaces,
   actions,
+  position,
 }: {
   tab: Tab;
   active: boolean;
   spaceId: string;
   spaces: readonly Space[];
   actions: Actions;
+  /** 1-based place in its list, for assistive technology. */
+  position?: { index: number; size: number };
 }) {
   const chrome = useTabChrome(tab, spaces, actions);
+  const reorder = useReorderKey(tab, actions);
   return (
-    <li
+    <SortableItem
+      tab={tab}
+      zone={tab.tier === 'pinned' ? 'pinned' : 'today'}
+      disabled={chrome.renaming}
       data-testid="tab-row"
       data-tier={tab.tier}
       data-kind={tab.kind}
+      aria-posinset={position?.index}
+      aria-setsize={position?.size}
       className={`group relative flex items-center rounded-md ${
         active ? 'bg-line text-titanium' : 'text-titanium/85 hover:bg-line/60'
       }`}
@@ -174,6 +203,8 @@ export function TabRow({
         <NavLink
           to={tabPath(spaceId, tab.id)}
           onClick={() => actions.goToTab(tab, spaceId)}
+          onKeyDown={reorder}
+          draggable={false}
           aria-current={active ? 'page' : undefined}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-inherit no-underline"
         >
@@ -208,7 +239,7 @@ export function TabRow({
         </span>
       )}
       {chrome.menuEl}
-    </li>
+    </SortableItem>
   );
 }
 
@@ -219,18 +250,27 @@ export function FavoriteTile({
   spaceId,
   spaces,
   actions,
+  position,
 }: {
   tab: Tab;
   active: boolean;
   spaceId: string;
   spaces: readonly Space[];
   actions: Actions;
+  position?: { index: number; size: number };
 }) {
   const chrome = useTabChrome(tab, spaces, actions);
+  const reorder = useReorderKey(tab, actions);
   return (
-    <li
+    <SortableItem
+      tab={tab}
+      zone="favorites"
+      disabled={chrome.renaming}
       data-testid="favorite-tile"
       data-kind={tab.kind}
+      aria-posinset={position?.index}
+      aria-setsize={position?.size}
+      className="relative"
       onContextMenu={(e) => {
         e.preventDefault();
         chrome.setMenu({ x: e.clientX, y: e.clientY });
@@ -249,6 +289,8 @@ export function FavoriteTile({
         <NavLink
           to={tabPath(spaceId, tab.id)}
           onClick={() => actions.goToTab(tab, spaceId)}
+          onKeyDown={reorder}
+          draggable={false}
           aria-label={tab.title}
           title={tab.title}
           aria-current={active ? 'page' : undefined}
@@ -260,6 +302,6 @@ export function FavoriteTile({
         </NavLink>
       )}
       {chrome.menuEl}
-    </li>
+    </SortableItem>
   );
 }

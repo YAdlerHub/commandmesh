@@ -1,6 +1,7 @@
-import { groupTabs, type Tab } from '@aetheros/shared';
+import { findTab, groupTabs, type Tab } from '@aetheros/shared';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
+import { stepWithin, type Drop } from './dnd.ts';
 import { remember, readRemembered, spacePath, tabPath } from './paths.ts';
 import { addPane, removePane, splitSearch } from './split.ts';
 import { useShell } from './ShellContext.tsx';
@@ -158,6 +159,42 @@ export function useActions() {
       void dispatch({ type: 'tab.close', id: tab.id });
     };
 
+    const moveToSpace = (tab: Tab, spaceId: string) => {
+      stepAway(tab);
+      return dispatch({
+        type: 'tab.move',
+        id: tab.id,
+        tier: tab.tier === 'favorite' || tab.tier === 'archived' ? 'today' : tab.tier,
+        spaceId,
+      });
+    };
+
+    /** Moves a tab one place within its list (Pinned, Today or Favorites); null at either end. */
+    const reorder = (tab: Tab, delta: -1 | 1) => {
+      if (tab.tier === 'archived') return null;
+      const siblings = state.tabs.filter(
+        (t) => t.tier === tab.tier && (tab.tier === 'favorite' || t.spaceId === tab.spaceId),
+      );
+      const step = stepWithin(
+        siblings.map((t) => t.id),
+        tab.id,
+        delta,
+      );
+      if (!step) return null;
+      void dispatch({ type: 'tab.move', id: tab.id, tier: tab.tier, index: step.index });
+      return step;
+    };
+
+    /** Carries out what a drag in the sidebar resolved to. */
+    const applyDrop = (drop: Drop): void => {
+      if (drop.kind === 'tab-to-space') {
+        const tab = findTab(state, drop.tabId);
+        if (tab) void moveToSpace(tab, drop.spaceId);
+        return;
+      }
+      void dispatch(drop.command);
+    };
+
     return {
       goToTab,
       goToSpace,
@@ -176,15 +213,9 @@ export function useActions() {
       unfavorite: (tab: Tab) =>
         dispatch({ type: 'tab.move', id: tab.id, tier: 'pinned', spaceId: fallbackSpaceId }),
       rename: (tab: Tab, title: string) => dispatch({ type: 'tab.update', id: tab.id, title }),
-      moveToSpace: (tab: Tab, spaceId: string) => {
-        stepAway(tab);
-        return dispatch({
-          type: 'tab.move',
-          id: tab.id,
-          tier: tab.tier === 'favorite' || tab.tier === 'archived' ? 'today' : tab.tier,
-          spaceId,
-        });
-      },
+      moveToSpace,
+      reorder,
+      applyDrop,
       restore: async (tab: Tab): Promise<void> => {
         goToTab(tab);
         await dispatch({ type: 'tab.restore', id: tab.id });
