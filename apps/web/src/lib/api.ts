@@ -36,8 +36,20 @@ export async function api<T = void>(path: string, options: RequestOptions<T> = {
     if (options.signal?.aborted) throw error;
     throw new ApiRequestError(0, 'network', 'No response from the daemon. Is it still running?');
   }
+  // Read the response to its end before returning, whatever its status. A caller that changes UI
+  // state (or navigates) the moment this resolves must not do so while the browser still considers
+  // the request in flight: Chromium reports such a request as net::ERR_ABORTED, which is noise at
+  // best and hides real failures at worst.
+  const raw = await response.text().catch(() => '');
+  const json = (): unknown => {
+    try {
+      return raw ? (JSON.parse(raw) as unknown) : undefined;
+    } catch {
+      return undefined;
+    }
+  };
   if (!response.ok) {
-    const parsed = ApiErrorSchema.safeParse(await response.json().catch(() => undefined));
+    const parsed = ApiErrorSchema.safeParse(json());
     throw new ApiRequestError(
       response.status,
       parsed.success ? parsed.data.error : 'http_error',
@@ -45,7 +57,7 @@ export async function api<T = void>(path: string, options: RequestOptions<T> = {
     );
   }
   if (response.status === 204 || !options.schema) return undefined as T;
-  return options.schema.parse(await response.json());
+  return options.schema.parse(json());
 }
 
 export function errorMessage(error: unknown): string {
