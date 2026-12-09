@@ -1,0 +1,23 @@
+node_modules/
+dist/
+out/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+# Local proof iterations live in the scratchpad; only final takes are committed.
+.proof-tmp/
+playwright-report/
+test-results/
+# Android
+apps/mobile/.gradle/
+apps/mobile/**/build/
+apps/mobile/local.properties
+apps/mobile/app/google-services.json
+# Local runtime data
+.aetheros/
