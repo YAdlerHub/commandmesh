@@ -1,0 +1,101 @@
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+
+export type Db = DatabaseSync;
+
+interface Migration {
+  readonly id: number;
+  readonly name: string;
+  readonly sql: string;
+}
+
+/** Append-only. Never edit a shipped migration; add a new one. */
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    id: 1,
+    name: 'mesh-core',
+    sql: `
+      CREATE TABLE devices (
+        id           TEXT PRIMARY KEY,
+        name         TEXT NOT NULL,
+        kind         TEXT NOT NULL,
+        token_hash   TEXT NOT NULL UNIQUE,
+        created_at   TEXT NOT NULL,
+        last_seen_at TEXT,
+        revoked_at   TEXT,
+        info_json    TEXT
+      );
+      CREATE TABLE pairing_codes (
+        code_hash  TEXT PRIMARY KEY,
+        expires_at TEXT NOT NULL,
+        used_at    TEXT
+      );
+      CREATE TABLE jobs (
+        id               TEXT PRIMARY KEY,
+        node_id          TEXT NOT NULL REFERENCES devices(id),
+        spec_json        TEXT NOT NULL,
+        status           TEXT NOT NULL,
+        created_at       TEXT NOT NULL,
+        started_at       TEXT,
+        ended_at         TEXT,
+        exit_code        INTEGER,
+        cancel_requested INTEGER NOT NULL DEFAULT 0,
+        idempotency_key  TEXT,
+        UNIQUE (node_id, idempotency_key)
+      );
+      CREATE INDEX jobs_by_node ON jobs (node_id, created_at);
+      CREATE TABLE job_events (
+        job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+        seq    INTEGER NOT NULL,
+        at     TEXT NOT NULL,
+        stream TEXT NOT NULL,
+        data   TEXT NOT NULL,
+        PRIMARY KEY (job_id, seq)
+      );
+    `,
+  },
+];
+
+export function openDb(file: string): Db {
+  if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA foreign_keys = ON;');
+  if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
+  migrate(db);
+  return db;
+}
+
+export function migrate(db: Db): void {
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)',
+  );
+  const applied = new Set(
+    (db.prepare('SELECT id FROM schema_migrations').all() as { id: number }[]).map((r) => r.id),
+  );
+  for (const m of MIGRATIONS) {
+    if (applied.has(m.id)) continue;
+    db.exec('BEGIN');
+    try {
+      db.exec(m.sql);
+      db.prepare('INSERT INTO schema_migrations (id, name, applied_at) VALUES (?, ?, ?)').run(
+        m.id,
+        m.name,
+        new Date().toISOString(),
+      );
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+}
+
+/** Typed single-row helper (node:sqlite returns loosely typed rows). */
+export function one<T>(db: Db, sql: string, ...params: SQLInputValue[]): T | undefined {
+  return db.prepare(sql).get(...params) as T | undefined;
+}
+
+export function all<T>(db: Db, sql: string, ...params: SQLInputValue[]): T[] {
+  return db.prepare(sql).all(...params) as T[];
+}

@@ -11,12 +11,25 @@
   "scripts": {
     "build": "tsc -b tsconfig.build.json",
     "typecheck": "tsc -b tsconfig.build.json && tsc -p tsconfig.json",
-    "dev": "tsx watch src/main.ts",
-    "start": "node dist/main.js"
+    "dev": "tsx watch --disable-warning=ExperimentalWarning src/main.ts",
+    "start": "node --disable-warning=ExperimentalWarning dist/main.js"
   },
   "dependencies": {
     "@aetheros/shared": "workspace:*",
+    "@fastify/cookie": "^11.1.5",
     "@fastify/static": "^11.0.0",
-    "fastify": "^5.12.8"
+    "@fastify/websocket": "^11.3.8",
+    "fastify": "^5.12.8",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
+  },
+  "exports": {
+    "./app": {
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
+    }
   }
 }

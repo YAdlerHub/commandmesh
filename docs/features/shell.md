@@ -9,9 +9,10 @@ daemon, with navigation that cannot promise something the running system does no
   response against the shared Zod contract, and shows real version, platform, Node.js version,
   start time and a ticking uptime.
 - **Honest views.** All six views appear in the sidebar. A view is enabled only if the daemon
-  reports its capability **and** this web build registers a module for it. Today none do, so all
-  six read "Not built" / "Not implemented yet", are `aria-disabled`, keep a visible focus ring
-  and explain themselves on hover/deep link instead of acting as dead buttons.
+  reports its capability **and** this web build registers a module for it. Views that are not
+  built yet (everything except [Mesh](mesh.md) as of P1) read "Not built" / "Not implemented
+  yet", are `aria-disabled`, keep a visible focus ring and explain themselves on hover/deep link
+  instead of acting as dead buttons.
 - **Real failure handling.** If the daemon stops, the UI says so in plain language and offers
   **Retry**; it recovers as soon as the daemon is back.
 - **Accessible by construction.** Panels are labelled landmarks, there is one `<h1>` per page,
@@ -39,8 +40,9 @@ pnpm start            # daemon + UI on http://127.0.0.1:4317
 ```
 
 1. Open the page: the pill reads "Daemon online" and the uptime counts up.
-2. Click any view in the sidebar: nothing happens, and each is labelled "Not built".
-3. Visit `/mesh` directly: you get an explanation, not a placeholder.
+2. Click an unbuilt view in the sidebar (for example **Tasks**): nothing happens, and it is
+   labelled "Not built".
+3. Visit `/hub` directly: you get an explanation, not a placeholder.
 4. Stop the daemon: the pill turns red; start it again and press **Retry**.
 
 ## Files

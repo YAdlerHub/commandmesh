@@ -58,3 +58,35 @@ jobs:
 
       - name: End-to-end tests (zero-error budget)
         run: pnpm run e2e
+
+  node-agent:
+    name: Node agent tests (${{ matrix.os }})
+    # The agent must work on every OS it ships for: process-tree kill, path sandboxing, tool
+    # discovery and worktrees behave differently on Windows and macOS than on Linux.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared contracts
+        run: pnpm --filter @aetheros/shared run build
+
+      - name: Node agent and mesh integration tests
+        run: pnpm exec vitest run node-agent core/src/mesh packages/shared

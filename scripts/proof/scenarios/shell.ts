@@ -19,17 +19,20 @@ const scenario: Scenario = {
     await ctx.shot('01-overview');
 
     await ctx.caption('2 · Views that are not built are disabled. Clicking them does nothing');
-    for (const id of ['hub', 'mesh', 'utilities']) {
+    for (const id of ['hub', 'tasks', 'utilities']) {
       await ctx.click(page.getByTestId(`nav-${id}`));
       await expect(page).toHaveURL(`${ctx.baseURL}/`);
     }
     await expect(page.getByTestId('view-status-list').getByText('Not implemented yet')).toHaveCount(
-      6,
+      5,
     );
+    await expect(
+      page.getByTestId('view-status-list').getByText('Available', { exact: true }),
+    ).toHaveCount(1);
     await ctx.shot('02-disabled-views');
 
     await ctx.caption('3 · Opening an unbuilt view by URL explains why, instead of showing a stub');
-    await page.goto(`${ctx.baseURL}/mesh`);
+    await page.goto(`${ctx.baseURL}/hub`);
     await expect(page.getByTestId('not-implemented')).toContainText('Not implemented yet');
     await ctx.pause(1800);
     await ctx.shot('03-not-implemented');

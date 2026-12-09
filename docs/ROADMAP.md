@@ -7,7 +7,7 @@ and `docs/features/<slug>.md` written. Nothing is marked done on the strength of
 | Phase | Scope                                                                     | Status      |
 | ----- | ------------------------------------------------------------------------- | ----------- |
 | P0    | Monorepo, tooling, design tokens, app shell, proof pipeline, CI           | **Done**    |
-| P1    | Core + mesh protocol + node agent + View 5 (Mesh & Mobile Control Center) | Not started |
+| P1    | Core + mesh protocol + node agent + View 5 (Mesh & Mobile Control Center) | **Done**    |
 | P2    | Electron desktop app, tray, `Ctrl+Shift+Space`, installer, release flow   | Not started |
 | P3    | View 1: AI & CLI Hub                                                      | Not started |
 | P4    | View 3: Task board                                                        | Not started |

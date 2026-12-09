@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
 import { KeyValue, Panel } from '../components/Panel.tsx';
 import { formatUptime } from '../lib/format.ts';
 import type { NavEntry } from '../lib/nav.ts';
+import { useNow } from '../lib/useNow.ts';
 import type { HealthState } from '../lib/useHealth.ts';
 
 export function Overview({
@@ -90,13 +90,4 @@ function DaemonPanel({ state, onRetry }: { state: HealthState; onRetry: () => vo
       />
     </Panel>
   );
-}
-
-function useNow(intervalMs: number): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
 }

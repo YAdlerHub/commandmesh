@@ -42,7 +42,7 @@ export function createDaemon(options: {
     isRunning: () => child !== undefined && child.exitCode === null && !child.killed,
     async start() {
       if (child && child.exitCode === null) throw new Error('daemon already running');
-      child = spawn(process.execPath, [entry], {
+      child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', entry], {
         cwd: REPO_ROOT,
         env: {
           ...process.env,

@@ -23,26 +23,32 @@ test.describe('app shell', () => {
     await expect.poll(async () => uptime.innerText(), { timeout: 5_000 }).not.toBe(before);
   });
 
-  test('all six views are honestly disabled while none is built', async ({ page }) => {
+  test('only built views are enabled; the rest are honestly disabled', async ({ page }) => {
     await page.goto('/');
+    const BUILT = ['mesh'];
     for (const id of VIEW_IDS) {
       const item = page.getByTestId(`nav-${id}`);
+      if (BUILT.includes(id)) {
+        await expect(item).toHaveAttribute('href', `/${id}`);
+        await expect(item).not.toHaveAttribute('aria-disabled', 'true');
+        continue;
+      }
       await expect(item).toHaveAttribute('aria-disabled', 'true');
       await expect(item).toHaveAttribute('title', 'Not implemented yet');
       await expect(item).toContainText('Not built');
     }
     const list = page.getByTestId('view-status-list');
-    await expect(list.getByText('Not implemented yet')).toHaveCount(6);
-    await expect(list.getByText('Available', { exact: true })).toHaveCount(0);
+    await expect(list.getByText('Not implemented yet')).toHaveCount(VIEW_IDS.length - BUILT.length);
+    await expect(list.getByText('Available', { exact: true })).toHaveCount(BUILT.length);
   });
 
   test('clicking a disabled view does nothing and cannot navigate', async ({ page }) => {
     await page.goto('/');
     // Playwright refuses to click aria-disabled controls; a real user can, so force a real click.
-    await page.getByTestId('nav-mesh').click({ force: true });
+    await page.getByTestId('nav-hub').click({ force: true });
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId('not-implemented')).toHaveCount(0);
-    await page.getByTestId('nav-mesh').focus();
+    await page.getByTestId('nav-hub').focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/$/);
   });
@@ -50,9 +56,9 @@ test.describe('app shell', () => {
   test('deep-linking to an unbuilt view explains why instead of rendering a stub', async ({
     page,
   }) => {
-    await page.goto('/mesh');
+    await page.goto('/hub');
     const panel = page.getByTestId('not-implemented');
-    await expect(panel).toContainText('Mesh');
+    await expect(panel).toContainText('AI & CLI Hub');
     await expect(panel).toContainText('Not implemented yet. It is intentionally disabled');
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await panel.getByRole('link', { name: 'Back to overview' }).click();

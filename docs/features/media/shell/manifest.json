@@ -1,15 +1,16 @@
 {
   "slug": "shell",
   "title": "App shell: live daemon status, honest disabled views, real outage and recovery",
-  "generatedAt": "2026-12-09T13:06:18.548Z",
+  "generatedAt": "2026-12-09T14:03:13.478Z",
   "video": {
     "mp4": "demo.mp4",
     "gif": "demo.gif",
-    "durationSeconds": 37,
-    "mp4Bytes": 523037,
-    "gifBytes": 4264264,
-    "gifSettings": "10fps 960px 96 colours"
+    "gifBytes": 3072191,
+    "gifSettings": "10fps 960px 96 colours",
+    "durationSeconds": 28.6,
+    "mp4Bytes": 389997
   },
+  "clips": [],
   "screenshots": [
     "01-overview.png",
     "02-disabled-views.png",

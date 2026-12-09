@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 
 /**
  * Headless video has no OS cursor, so viewers could not see what is being clicked. This injects a
- * cursor dot, a click ripple and a bottom caption bar into the recorded page ONLY. It is purely
+ * cursor dot, a click ripple and a caption bar in the (otherwise empty) top header band into the recorded page ONLY. It is purely
  * cosmetic: it never dispatches or intercepts events (pointer-events: none), so the app under
  * test receives exactly the same real mouse/keyboard input it would from a person.
  *
@@ -29,7 +29,7 @@ const OVERLAY_JS = String.raw`
 
     const caption = document.createElement('div');
     caption.style.cssText =
-      'position:absolute;left:50%;bottom:18px;transform:translateX(-50%);max-width:80%;' +
+      'position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:62%;' +
       'padding:7px 14px;border-radius:6px;background:#0b0f14;border:1px solid #3b82f6;' +
       'color:#e2e8f0;font-size:15px;line-height:1.3;display:none;text-align:center';
     root.appendChild(caption);

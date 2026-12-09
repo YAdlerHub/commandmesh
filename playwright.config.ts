@@ -1,6 +1,14 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_OWNER_TOKEN, E2E_PORT as PORT } from './e2e/constants.ts';
 
-const PORT = 4398;
+// A fresh data directory per run, so a previous run's devices and jobs can never leak into this one.
+// Workers re-evaluate this file; they inherit the directory the main process chose.
+const DATA_DIR = (process.env['AETHEROS_E2E_DATA_DIR'] ??= mkdtempSync(
+  join(tmpdir(), 'aetheros-e2e-'),
+));
 
 export default defineConfig({
   testDir: 'e2e',
@@ -20,10 +28,15 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'node core/dist/main.js',
+    command: 'node --disable-warning=ExperimentalWarning core/dist/main.js',
     url: `http://127.0.0.1:${PORT}/api/v1/health`,
     reuseExistingServer: false,
     timeout: 30_000,
-    env: { AETHEROS_PORT: String(PORT), AETHEROS_HOST: '127.0.0.1' },
+    env: {
+      AETHEROS_PORT: String(PORT),
+      AETHEROS_HOST: '127.0.0.1',
+      AETHEROS_OWNER_TOKEN: E2E_OWNER_TOKEN,
+      AETHEROS_DATA_DIR: DATA_DIR,
+    },
   },
 });

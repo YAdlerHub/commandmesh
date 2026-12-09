@@ -5,6 +5,7 @@
  * browser, real mouse/keyboard events) with live assertions. If any assertion or the zero-error
  * budget fails, nothing is published: a recording can never show a broken flow.
  */
+import { randomBytes } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -18,8 +19,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { createDaemon } from './lib/daemon.ts';
-import { encodeVideo, optimisePng } from './lib/encode.ts';
-import { humanClick, humanKey, humanType, pause } from './lib/human.ts';
+import { encodeGifClip, encodeVideo, optimisePng } from './lib/encode.ts';
+import { humanClick, humanKey, humanScrollTo, humanType, pause } from './lib/human.ts';
 import { installOverlay, setCaption } from './lib/overlay.ts';
 import type { ProofContext, Scenario } from './types.ts';
 
@@ -46,8 +47,16 @@ async function main(): Promise<void> {
   mkdirSync(rawDir, { recursive: true });
   mkdirSync(outDir, { recursive: true });
 
-  const daemon = createDaemon({ port: PROOF_PORT });
+  // A throwaway daemon: random owner token, its own data directory, loopback only.
+  const ownerToken = randomBytes(24).toString('base64url');
+  const dataDir = join(workDir, 'daemon-data');
+  mkdirSync(dataDir, { recursive: true });
+  const daemon = createDaemon({
+    port: PROOF_PORT,
+    env: { AETHEROS_OWNER_TOKEN: ownerToken, AETHEROS_DATA_DIR: dataDir },
+  });
   await daemon.start();
+  const cleanups: (() => Promise<void> | void)[] = [];
 
   const browser = await chromium.launch();
   const context = await browser.newContext({
@@ -71,13 +80,17 @@ async function main(): Promise<void> {
 
   let startedAt = contextCreatedAt;
   const shots: string[] = [];
+  const chapters: { slug: string; title: string; at: number }[] = [];
   const ctx: ProofContext = {
     page,
     baseURL: daemon.baseURL,
     daemon,
+    ownerToken,
+    onCleanup: (fn) => void cleanups.push(fn),
+    scrollTo: (target) => humanScrollTo(page, target),
     caption: (text) => setCaption(page, text),
     click: (target) => humanClick(page, target),
-    type: (target, text) => humanType(page, target, text),
+    type: (target, text, delayMs) => humanType(page, target, text, delayMs),
     key: (name) => humanKey(page, name),
     pause: (ms) => pause(page, ms),
     async shot(name) {
@@ -86,6 +99,9 @@ async function main(): Promise<void> {
       optimisePng(join(outDir, file));
       shots.push(file);
       return file;
+    },
+    chapter(chapterSlug, title) {
+      chapters.push({ slug: chapterSlug, title, at: Date.now() });
     },
     start() {
       startedAt = Date.now();
@@ -107,6 +123,7 @@ async function main(): Promise<void> {
     await page.close();
     await context.close();
     await browser.close();
+    for (const fn of cleanups.reverse()) await Promise.resolve(fn()).catch(() => undefined);
     await daemon.stop();
   }
 
@@ -122,19 +139,48 @@ async function main(): Promise<void> {
   }
 
   const trim = Math.max(0, (startedAt - contextCreatedAt) / 1000 - 0.2);
-  const media = encodeVideo(join(rawDir, webm), outDir, 'demo', trim);
+  const media = encodeVideo(join(rawDir, webm), outDir, 'demo', trim, {
+    gif: chapters.length === 0,
+  });
+
+  // One short GIF per chapter, cut from the finished MP4 so timing matches exactly.
+  const clips: {
+    file: string;
+    title: string;
+    startSeconds: number;
+    durationSeconds: number;
+    bytes: number;
+    settings: string;
+  }[] = [];
+  chapters.forEach((chapter, index) => {
+    const start = Math.max(0, (chapter.at - startedAt) / 1000);
+    const nextAt = chapters[index + 1]?.at;
+    const end = nextAt === undefined ? media.durationSeconds : (nextAt - startedAt) / 1000;
+    const file = `clip-${String(index + 1).padStart(2, '0')}-${chapter.slug}.gif`;
+    const encoded = encodeGifClip(join(outDir, 'demo.mp4'), join(outDir, file), start, end - start);
+    clips.push({
+      file,
+      title: chapter.title,
+      startSeconds: Number(start.toFixed(1)),
+      durationSeconds: Number((end - start).toFixed(1)),
+      bytes: encoded.bytes,
+      settings: encoded.settings,
+    });
+  });
+
   const manifest = {
     slug,
     title: scenario.title,
     generatedAt: new Date().toISOString(),
     video: {
       mp4: 'demo.mp4',
-      gif: 'demo.gif',
+      ...(media.gif
+        ? { gif: 'demo.gif', gifBytes: media.gifBytes, gifSettings: media.gifSettings }
+        : {}),
       durationSeconds: Number(media.durationSeconds.toFixed(1)),
       mp4Bytes: media.mp4Bytes,
-      gifBytes: media.gifBytes,
-      gifSettings: media.gifSettings,
     },
+    clips,
     screenshots: shots,
     errorBudget: 'zero unexpected console/page/network errors',
   };
@@ -142,8 +188,16 @@ async function main(): Promise<void> {
 
   console.log(`\nPROOF OK: ${slug}`);
   console.log(
-    `  demo.mp4  ${(media.mp4Bytes / 1024).toFixed(0)} KB · demo.gif ${(media.gifBytes / 1048576).toFixed(2)} MB (${media.gifSettings}) · ${manifest.video.durationSeconds}s`,
+    `  demo.mp4  ${(media.mp4Bytes / 1024).toFixed(0)} KB · ${manifest.video.durationSeconds}s` +
+      (media.gif
+        ? ` · demo.gif ${(media.gifBytes / 1048576).toFixed(2)} MB (${media.gifSettings})`
+        : ''),
   );
+  for (const c of clips) {
+    console.log(
+      `  ${c.file}  ${(c.bytes / 1048576).toFixed(2)} MB · ${c.durationSeconds}s · ${c.settings}`,
+    );
+  }
   for (const s of shots) console.log(`  ${s}`);
 
   if (commit) {

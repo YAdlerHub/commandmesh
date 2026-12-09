@@ -3,19 +3,26 @@
 A local-first, cross-device **personal AI control plane and distributed execution mesh**: one
 platform for your AI CLIs, model subscriptions, computers and phone.
 
-> **Status: P0 foundation.** The shell, shared contracts, daemon, proof pipeline and CI exist and
-> are verified. None of the six views is built yet, and the app says so instead of faking it.
-> Live progress: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> **Status: P1.** The shell, the daemon, the mesh protocol, the node agent and the **Mesh** view
+> (view 5 of 6) work end to end and are verified. The other five views are not built yet, and the
+> app says so instead of faking them. Live progress: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-![AetherOS shell walkthrough](docs/features/media/shell/demo.gif)
+![Pairing a real node and watching live telemetry](docs/features/media/mesh/clip-02-pairing.gif)
+
+More: [Mesh feature doc and full recording](docs/features/mesh.md) ·
+[App shell](docs/features/shell.md)
 
 ## Quick start
 
 ```bash
 pnpm install
 pnpm build
-pnpm start      # http://127.0.0.1:4317
+pnpm start      # prints http://127.0.0.1:4317/?token=...; open that link to sign in
 ```
+
+Add a machine to the mesh: click **Pair device** in the Mesh view, then on that machine run
+`node node-agent/dist/cli.js pair --url <address> --code <CODE> --allow <folder>` followed by
+`node node-agent/dist/cli.js run`. See [`docs/features/mesh.md`](docs/features/mesh.md).
 
 | Command                      | What it runs                                                          |
 | ---------------------------- | --------------------------------------------------------------------- |
@@ -29,11 +36,12 @@ pnpm start      # http://127.0.0.1:4317
 | ---------------------- | ------------------------------------------------------------ |
 | `packages/shared`      | Zod schemas and API/WebSocket contracts used by every client |
 | `core`                 | Fastify daemon: HTTP API, mesh WebSocket, static UI host     |
+| `node-agent`           | Cross-platform node daemon: discovery, sandboxed jobs        |
 | `apps/web`             | React + TypeScript + Tailwind control-plane UI               |
 | `e2e`, `scripts/proof` | Regression suite and the proof recorder                      |
 | `docs/features`        | One document per shipped feature, with its proof media       |
 
-Planned: `/apps/desktop` (Electron), `/node-agent`, `/apps/mobile` (Android).
+Planned: `/apps/desktop` (Electron) and `/apps/mobile` (Android).
 
 ## Contributing
 

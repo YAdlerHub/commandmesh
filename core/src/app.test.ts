@@ -3,7 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { APP_VERSION, HEALTH_PATH, HealthSchema } from '@aetheros/shared';
 import { describe, expect, it } from 'vitest';
-import { buildApp } from './app.js';
+import { buildApp as build, type BuildAppOptions } from './app.js';
+
+const hermetic = (o: BuildAppOptions = {}) =>
+  build({ dbFile: ':memory:', ownerToken: 'test-owner-token', dataDir: tmpdir(), ...o });
+const buildApp = hermetic;
 
 describe('GET /api/v1/health', () => {
   it('returns a schema-valid health document with real runtime values', async () => {
@@ -18,16 +22,22 @@ describe('GET /api/v1/health', () => {
     await app.close();
   });
 
-  it('advertises no capabilities until a module is actually built', async () => {
+  it('advertises exactly the modules compiled in (mesh in P1), and can be overridden', async () => {
     const app = await buildApp();
     const body = HealthSchema.parse((await app.inject({ url: HEALTH_PATH })).json());
-    expect(body.capabilities).toEqual([]);
+    expect(body.capabilities).toEqual(['mesh']);
+    await app.close();
+    const bare = await buildApp({ capabilities: [] });
+    expect(
+      HealthSchema.parse((await bare.inject({ url: HEALTH_PATH })).json()).capabilities,
+    ).toEqual([]);
+    await bare.close();
     await app.close();
   });
 
   it('reports configured capabilities and a monotonic uptime from an injected clock', async () => {
     let t = Date.parse('2026-01-01T00:00:00.000Z');
-    const app = await buildApp({ capabilities: ['mesh'], now: () => new Date(t) });
+    const app = await buildApp({ now: () => new Date(t) });
     t += 5_000;
     const body = HealthSchema.parse((await app.inject({ url: HEALTH_PATH })).json());
     expect(body.capabilities).toEqual(['mesh']);
