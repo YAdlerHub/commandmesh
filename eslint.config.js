@@ -12,6 +12,8 @@ export default tseslint.config(
       '**/test-results/**',
       'docs/features/media/**',
       'apps/mobile/**',
+      'apps/desktop/app/**',
+      'apps/desktop/dist-installer/**',
     ],
   },
   js.configs.recommended,

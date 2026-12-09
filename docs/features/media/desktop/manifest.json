@@ -1,0 +1,67 @@
+{
+  "slug": "desktop",
+  "title": "AetherOS desktop app",
+  "generatedAt": "2026-12-09T15:26:50.205Z",
+  "capture": "ffmpeg x11grab of an Xvfb screen (no window manager: no title bar or taskbar)",
+  "video": {
+    "mp4": "demo.mp4",
+    "durationSeconds": 71.8,
+    "mp4Bytes": 836567
+  },
+  "clips": [
+    {
+      "file": "clip-01-overview.gif",
+      "title": "The desktop app opens with its own local daemon",
+      "startSeconds": 0.5,
+      "durationSeconds": 6,
+      "bytes": 261539,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-02-quick-bar.gif",
+      "title": "Ctrl+Shift+Space opens the quick command bar",
+      "startSeconds": 6.5,
+      "durationSeconds": 21,
+      "bytes": 701188,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-03-agent.gif",
+      "title": "Allow a folder and start the local node agent",
+      "startSeconds": 27.4,
+      "durationSeconds": 16,
+      "bytes": 803613,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-04-run.gif",
+      "title": "Run a command on the node from the quick bar",
+      "startSeconds": 43.4,
+      "durationSeconds": 18.4,
+      "bytes": 668237,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-05-restart.gif",
+      "title": "The window and the agent come back after a restart",
+      "startSeconds": 61.8,
+      "durationSeconds": 10.1,
+      "bytes": 534380,
+      "settings": "10fps 960px 96 colours"
+    }
+  ],
+  "screenshots": [
+    "01-overview.png",
+    "02-desktop-panel.png",
+    "03-quick-bar-open.png",
+    "04-quick-no-node.png",
+    "05-mesh-empty.png",
+    "06-agent-running.png",
+    "07-mesh-local-node.png",
+    "08-quick-run.png",
+    "09-job-output.png",
+    "10-moved-window.png",
+    "11-restored.png"
+  ],
+  "errorBudget": "zero console errors or uncaught exceptions in any app window"
+}

@@ -15,6 +15,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env['CI'],
   retries: 0,
+  // One daemon (and so one device registry) is shared by every spec, so specs must not overlap.
+  workers: 1,
   // On CI the github reporter turns each failure into an annotation on the check run.
   reporter: process.env['CI'] ? [['github'], ['list']] : [['list']],
   use: {

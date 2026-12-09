@@ -27,11 +27,13 @@ const app = await buildApp({
   logger: true,
 });
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => {
-    void app.close().then(() => process.exit(0));
-  });
-}
+const shutdown = (): void => {
+  void app.close().then(() => process.exit(0));
+};
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, shutdown);
+// Started by a supervising process (the desktop app) over an IPC channel: if that process goes
+// away, so do we, instead of lingering as an orphan that holds the port.
+if (process.send) process.once('disconnect', shutdown);
 
 try {
   await app.listen({ host, port });

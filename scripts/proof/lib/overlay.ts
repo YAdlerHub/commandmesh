@@ -13,6 +13,11 @@ const OVERLAY_JS = String.raw`
 (() => {
   const KEY_POS = '__proof_pos';
   const KEY_CAP = '__proof_caption';
+  // Opaque-origin frames (about:blank while a window is being created) deny storage access.
+  const store = {
+    get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* not available here */ } },
+  };
   const mount = () => {
     if (document.getElementById('__proof_overlay')) return;
     const root = document.createElement('div');
@@ -36,14 +41,14 @@ const OVERLAY_JS = String.raw`
     document.documentElement.appendChild(root);
 
     const place = (x, y) => { cursor.style.transform = 'translate(' + x + 'px,' + y + 'px)'; };
-    const saved = sessionStorage.getItem(KEY_POS);
+    const saved = store.get(KEY_POS);
     if (saved) { const p = saved.split(',').map(Number); place(p[0], p[1]); }
-    const savedCap = sessionStorage.getItem(KEY_CAP);
+    const savedCap = store.get(KEY_CAP);
     if (savedCap) { caption.textContent = savedCap; caption.style.display = 'block'; }
 
     window.addEventListener('mousemove', (e) => {
       place(e.clientX, e.clientY);
-      sessionStorage.setItem(KEY_POS, e.clientX + ',' + e.clientY);
+      store.set(KEY_POS, e.clientX + ',' + e.clientY);
     }, true);
     window.addEventListener('mousedown', (e) => {
       const ring = document.createElement('div');
@@ -57,7 +62,7 @@ const OVERLAY_JS = String.raw`
     }, true);
 
     window.__proofCaption = (t) => {
-      sessionStorage.setItem(KEY_CAP, t);
+      store.set(KEY_CAP, t);
       caption.textContent = t;
       caption.style.display = t ? 'block' : 'none';
     };

@@ -4,4 +4,5 @@ packages:
   - apps/*
   - node-agent
 onlyBuiltDependencies:
+  - electron
   - esbuild

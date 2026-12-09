@@ -1,16 +1,36 @@
-import { useMemo } from 'react';
-import { Route, Routes, useLocation } from 'react-router';
+import { QUICK_BAR_PATH } from '@aetheros/shared';
+import { useEffect, useMemo } from 'react';
+import { Route, Routes, useLocation, useNavigate } from 'react-router';
 import { Sidebar } from './components/Sidebar.tsx';
 import { StatusPill } from './components/StatusPill.tsx';
+import { acceptShellPath, getDesktopBridge } from './lib/desktop.ts';
 import { resolveNav } from './lib/nav.ts';
 import { useHealth } from './lib/useHealth.ts';
 import { NotFound, NotImplemented } from './pages/NotImplemented.tsx';
 import { Overview } from './pages/Overview.tsx';
+import { QuickBar } from './views/quick/QuickBar.tsx';
 import { IMPLEMENTED_VIEWS, VIEW_COMPONENTS } from './views/registry.ts';
 
+/** The quick command bar is its own tiny window in the desktop app, so it has no navigation shell. */
 export function App() {
+  const location = useLocation();
+  return location.pathname === QUICK_BAR_PATH ? <QuickBar /> : <Shell />;
+}
+
+function Shell() {
   const { state, refresh } = useHealth();
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // The desktop shell can ask this window to show another page (the quick bar does).
+  useEffect(
+    () =>
+      getDesktopBridge()?.onNavigate((requested) => {
+        const path = acceptShellPath(requested);
+        if (path) void navigate(path);
+      }),
+    [navigate],
+  );
   const capabilities = state.status === 'ok' ? state.health.capabilities : undefined;
   const entries = useMemo(() => resolveNav(capabilities, IMPLEMENTED_VIEWS), [capabilities]);
   const current = entries.find((e) => location.pathname.startsWith(e.path));

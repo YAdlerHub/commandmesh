@@ -2,6 +2,8 @@ node_modules/
 dist/
 out/
 build/
+# The desktop package keeps its installer and tray icons here; they are source, not output.
+!apps/desktop/build/
 coverage/
 *.tsbuildinfo
 .vite/

@@ -59,8 +59,42 @@ jobs:
       - name: End-to-end tests (zero-error budget)
         run: pnpm run e2e
 
+  desktop-e2e:
+    name: Desktop app end-to-end (Electron under Xvfb)
+    # Launches the real Electron app, presses Ctrl+Shift+Space through the X server and drives the
+    # windows. Windows itself is covered by the installer workflow.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Make sure the Electron binary is present
+        run: test -x apps/desktop/node_modules/electron/dist/electron || node apps/desktop/node_modules/electron/install.js
+
+      - name: Install a virtual display, the X11 key injector and Electron's runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb python3-xlib
+          pnpm exec playwright install-deps chromium
+
+      - name: Desktop end-to-end tests
+        run: xvfb-run -a -s "-screen 0 1440x900x24" pnpm run e2e:desktop
+
   node-agent:
-    name: Node agent tests (${{ matrix.os }})
+    name: Node agent and desktop logic tests (${{ matrix.os }})
     # The agent must work on every OS it ships for: process-tree kill, path sandboxing, tool
     # discovery and worktrees behave differently on Windows and macOS than on Linux.
     runs-on: ${{ matrix.os }}
@@ -85,8 +119,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build shared contracts
-        run: pnpm --filter @aetheros/shared run build
+      - name: Build every package (the desktop process tests run the built daemon and agent)
+        run: pnpm run build
 
-      - name: Node agent and mesh integration tests
-        run: pnpm exec vitest run node-agent core/src/mesh packages/shared
+      - name: Node agent, mesh and desktop tests
+        run: pnpm exec vitest run node-agent core/src/mesh packages/shared apps/desktop

@@ -1,3 +1,4 @@
+import { DesktopPanel } from '../components/DesktopPanel.tsx';
 import { KeyValue, Panel } from '../components/Panel.tsx';
 import { formatUptime } from '../lib/format.ts';
 import type { NavEntry } from '../lib/nav.ts';
@@ -35,6 +36,7 @@ export function Overview({
           ))}
         </ul>
       </Panel>
+      <DesktopPanel />
     </div>
   );
 }

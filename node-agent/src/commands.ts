@@ -23,6 +23,7 @@ Usage:
   commandmesh-agent pair --code <CODE> [--url <http://host:port>] [--name <name>] [--allow <dir>]...
   commandmesh-agent pair --link "commandmesh://pair?u=...&c=..." [--name <name>] [--allow <dir>]...
   commandmesh-agent allow <dir>...        Add directories jobs may run in
+  commandmesh-agent allow --replace [<dir>...]   Make the list exactly these (none = refuse all jobs)
   commandmesh-agent allow --list
   commandmesh-agent run                   Connect to the control plane and wait for jobs
   commandmesh-agent scan                  Print what this machine has (JSON) and exit
@@ -136,12 +137,24 @@ function requireConfig(io: Io): AgentConfig | undefined {
 function allowCommand(args: string[], io: Io): number {
   const { values, positionals } = parseArgs({
     args,
-    options: { list: { type: 'boolean' } },
+    options: { list: { type: 'boolean' }, replace: { type: 'boolean' } },
     allowPositionals: true,
     strict: true,
   });
   const config = requireConfig(io);
   if (!config) return 1;
+  if (values.replace) {
+    // Make the allowlist exactly these directories (none at all means every job is refused).
+    const replaced = { ...config, allowedRoots: positionals.map(normaliseRoot) };
+    saveConfig(resolveAgentHome(io.env), replaced);
+    io.out(
+      replaced.allowedRoots.length > 0
+        ? `Allowed directories: ${replaced.allowedRoots.join(', ')}`
+        : 'No allowed directories. Every job is refused.',
+    );
+    io.out('Restart the agent for this to take effect.');
+    return 0;
+  }
   if (values.list || positionals.length === 0) {
     if (config.allowedRoots.length === 0) io.out('No allowed directories. Every job is refused.');
     else for (const root of config.allowedRoots) io.out(root);

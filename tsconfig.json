@@ -10,5 +10,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "allowImportingTsExtensions": true
   },
-  "include": ["*.ts", "e2e", "scripts"]
+  "include": ["*.ts", "e2e", "e2e-desktop", "scripts"]
 }

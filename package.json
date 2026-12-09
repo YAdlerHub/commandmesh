@@ -19,7 +19,9 @@
     "verify": "pnpm run format:check && pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build",
     "start": "pnpm --filter @aetheros/core run start",
     "e2e": "pnpm run build && playwright test",
-    "proof": "node --import tsx scripts/proof/run.ts"
+    "proof": "node --import tsx scripts/proof/run.ts",
+    "e2e:desktop": "pnpm run build && playwright test -c playwright.desktop.config.ts",
+    "proof:desktop": "node --import tsx scripts/proof/desktop.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -1,0 +1,35 @@
+# Packages the self-contained `app/` folder (see scripts/bundle.ts) into installers.
+appId: com.aetheros.desktop
+productName: AetherOS
+copyright: AetherOS
+directories:
+  app: app
+  buildResources: build
+  output: dist-installer
+# The daemon and agent run as separate processes out of this folder, and the web UI is served from
+# it, so the files stay on disk instead of inside an asar archive.
+asar: false
+npmRebuild: false
+compression: normal
+win:
+  target:
+    - nsis
+    - msi
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AetherOS
+  artifactName: AetherOS-Setup-${version}.${ext}
+msi:
+  oneClick: false
+  perMachine: false
+  artifactName: AetherOS-${version}.${ext}
+linux:
+  target:
+    - dir
+  icon: build/icon.png
+  category: Development

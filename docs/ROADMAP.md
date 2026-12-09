@@ -8,7 +8,7 @@ and `docs/features/<slug>.md` written. Nothing is marked done on the strength of
 | ----- | ------------------------------------------------------------------------- | ----------- |
 | P0    | Monorepo, tooling, design tokens, app shell, proof pipeline, CI           | **Done**    |
 | P1    | Core + mesh protocol + node agent + View 5 (Mesh & Mobile Control Center) | **Done**    |
-| P2    | Electron desktop app, tray, `Ctrl+Shift+Space`, installer, release flow   | Not started |
+| P2    | Electron desktop app, tray, `Ctrl+Shift+Space`, installer, release flow   | In review   |
 | P3    | View 1: AI & CLI Hub                                                      | Not started |
 | P4    | View 3: Task board                                                        | Not started |
 | P5    | View 2: Workflow canvas                                                   | Not started |
@@ -16,6 +16,9 @@ and `docs/features/<slug>.md` written. Nothing is marked done on the strength of
 | P7    | View 6: Utilities, security and integrations                              | Not started |
 | P8    | Android companion app                                                     | Not started |
 | P9    | Cross-view regression suite, accessibility/perf pass, README showcase     | Not started |
+
+P2 is **In review**, not Done: everything runs and is verified on Linux, but the Windows installer's
+CI result and an install on a real PC are still outstanding (see `docs/features/desktop.md`).
 
 ## Decisions in force
 

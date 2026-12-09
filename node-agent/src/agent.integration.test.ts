@@ -254,6 +254,20 @@ describe('agent ⇄ core, real sockets and real processes', { timeout: 45_000 },
       expect(bad.stderr.join(' ')).toMatch(/does not exist/);
     });
 
+    it('allow --replace makes the allowlist exactly the given directories, including none', async () => {
+      await pairViaCli();
+      const other = tmp('other-');
+      expect(await runCli(['allow', '--replace', other], io())).toBe(0);
+      expect(loadConfig(home)?.allowedRoots).toEqual([other]); // the pairing-time root is gone
+      const out = io();
+      expect(await runCli(['allow', '--replace'], out)).toBe(0);
+      expect(loadConfig(home)?.allowedRoots).toEqual([]);
+      expect(out.stdout.join(' ')).toMatch(/Every job is refused/);
+      const bad = io();
+      expect(await runCli(['allow', '--replace', join(other, 'nope')], bad)).toBe(1);
+      expect(loadConfig(home)?.allowedRoots).toEqual([]); // a bad path changes nothing
+    });
+
     it('run before pairing says how to pair', async () => {
       const out = io();
       expect(await runCli(['run'], out)).toBe(1);
