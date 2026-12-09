@@ -19,7 +19,7 @@ import { JobRunner, type RunnerDeps } from './runner.js';
 import { assertSafeRef, resolveInsideRoots, resolveRoots, SandboxError } from './sandbox.js';
 
 const NODE = process.execPath;
-const tmp = (p: string) => realpathSync(mkdtempSync(join(tmpdir(), p)));
+const tmp = (p: string) => realpathSync.native(mkdtempSync(join(tmpdir(), p)));
 
 async function until(cond: () => boolean, what: string, ms = 8000): Promise<void> {
   const end = Date.now() + ms;

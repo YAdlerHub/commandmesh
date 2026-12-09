@@ -173,7 +173,9 @@ export class AgentClient {
   private async scan(force: boolean): Promise<NodeInfo> {
     const cached = this.cachedInfo;
     if (!force && cached && Date.now() - cached.at < 30_000) return cached.info;
+    const started = Date.now();
     const info = await this.options.scan();
+    this.log(`scan finished in ${Date.now() - started} ms`);
     this.cachedInfo = { at: Date.now(), info };
     return info;
   }

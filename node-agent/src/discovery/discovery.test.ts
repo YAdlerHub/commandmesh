@@ -136,7 +136,9 @@ describe('tool detection', () => {
     const run = probe;
     const tools = await detectTools({ run, dirs: [dir] });
     const byId = Object.fromEntries(tools.map((t) => [t.id, t]));
-    expect(byId['git']).toMatchObject({ status: 'installed', version: '9.9.9', path: git });
+    expect(byId['git']).toMatchObject({ status: 'installed', version: '9.9.9' });
+    // PATHEXT is upper-case on Windows (git.CMD for git.cmd); the file system is case-insensitive there.
+    expect(byId['git']?.path?.toLowerCase()).toBe(git.toLowerCase());
     expect(byId['ollama']).toMatchObject({ status: 'missing', version: null, path: null });
     expect(byId['antigravity']?.note).toMatch(/unverified/i);
     expect(tools).toHaveLength(TOOL_CATALOG.length);

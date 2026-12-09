@@ -20,10 +20,17 @@ const OWNER = 'owner-token-for-agent-tests';
 const NODE = process.execPath;
 const tmp = (p: string): string => realpathSync.native(mkdtempSync(join(tmpdir(), p)));
 
-async function until(cond: () => boolean | Promise<boolean>, what: string, ms = 10_000) {
+async function until(
+  cond: () => boolean | Promise<boolean>,
+  what: string,
+  ms = 10_000,
+  detail?: () => string,
+) {
   const end = Date.now() + ms;
   while (!(await cond())) {
-    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    if (Date.now() > end) {
+      throw new Error(`timed out waiting for ${what}${detail ? `\n${detail()}` : ''}`);
+    }
     await new Promise((r) => setTimeout(r, 25));
   }
 }
@@ -255,51 +262,62 @@ describe('agent ⇄ core, real sockets and real processes', { timeout: 45_000 },
   });
 
   describe('running jobs', () => {
-    it('`run` brings the node online with real discovery, then executes a dispatched job', async () => {
-      await pairViaCli();
-      let stop!: () => void;
-      const stopped = new Promise<void>((r) => (stop = r));
-      const out = io(stopped);
-      const running = runCli(['run'], out);
-      cleanup.push(async () => {
-        stop();
-        await running;
-      });
-      await until(async () => (await devices())[0]?.online === true, 'node online');
-      const device = (await devices())[0]!;
-      expect(device.info?.hardware.cpuCores).toBeGreaterThan(0);
-      expect(device.info?.tools.some((t) => t.id === 'node' && t.status === 'installed')).toBe(
-        true,
-      );
-      expect(device.info?.allowedRoots).toEqual([root]);
-      await until(async () => (await devices())[0]?.telemetry !== null, 'telemetry');
+    it(
+      '`run` brings the node online with real discovery, then executes a dispatched job',
+      { timeout: 90_000 },
+      async () => {
+        await pairViaCli();
+        let stop!: () => void;
+        const stopped = new Promise<void>((r) => (stop = r));
+        const out = io(stopped);
+        const running = runCli(['run'], out);
+        cleanup.push(async () => {
+          stop();
+          await running;
+        });
+        // Real discovery is slow on a cold Windows machine (PowerShell, npm.cmd), so allow for it and
+        // show what the agent printed if it still does not arrive.
+        await until(
+          async () => (await devices())[0]?.online === true,
+          'node online',
+          40_000,
+          () => [...out.stdout, ...out.stderr].join('\n'),
+        );
+        const device = (await devices())[0]!;
+        expect(device.info?.hardware.cpuCores).toBeGreaterThan(0);
+        expect(device.info?.tools.some((t) => t.id === 'node' && t.status === 'installed')).toBe(
+          true,
+        );
+        expect(device.info?.allowedRoots).toEqual([root]);
+        await until(async () => (await devices())[0]?.telemetry !== null, 'telemetry');
 
-      const dispatched = await owner<Job>(MESH_API.jobs, {
-        method: 'POST',
-        body: {
-          nodeId: device.id,
-          spec: {
-            kind: 'exec',
-            command: NODE,
-            args: ['-e', "console.log('hello from the node')"],
-            cwd: root,
+        const dispatched = await owner<Job>(MESH_API.jobs, {
+          method: 'POST',
+          body: {
+            nodeId: device.id,
+            spec: {
+              kind: 'exec',
+              command: NODE,
+              args: ['-e', "console.log('hello from the node')"],
+              cwd: root,
+            },
           },
-        },
-      });
-      expect(dispatched.status).toBe(201);
-      await until(
-        async () => (await getJob(dispatched.body.id)).status === 'succeeded',
-        'job success',
-      );
-      expect(textOf(await jobEvents(dispatched.body.id), 'stdout')).toContain(
-        'hello from the node',
-      );
-      expect((await getJob(dispatched.body.id)).exitCode).toBe(0);
+        });
+        expect(dispatched.status).toBe(201);
+        await until(
+          async () => (await getJob(dispatched.body.id)).status === 'succeeded',
+          'job success',
+        );
+        expect(textOf(await jobEvents(dispatched.body.id), 'stdout')).toContain(
+          'hello from the node',
+        );
+        expect((await getJob(dispatched.body.id)).exitCode).toBe(0);
 
-      stop();
-      expect(await running).toBe(0);
-      await until(async () => (await devices())[0]?.online === false, 'node offline after stop');
-    });
+        stop();
+        expect(await running).toBe(0);
+        await until(async () => (await devices())[0]?.online === false, 'node offline after stop');
+      },
+    );
 
     it('refuses a cwd outside the allowed roots at the core, and a symlink escape at the node', async () => {
       await pairViaCli();
