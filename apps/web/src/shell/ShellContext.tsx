@@ -12,7 +12,8 @@ export interface ShellUi {
   kindsReady: boolean;
   health: HealthState;
   refreshHealth: () => void;
-  openPalette: () => void;
+  /** Open the command bar, optionally with text already typed in it. */
+  openPalette: (query?: string) => void;
   toggleSidebar: () => void;
   sidebarHidden: boolean;
   /** Open the Space editor: a Space id to edit, or NEW_SPACE to create one. */

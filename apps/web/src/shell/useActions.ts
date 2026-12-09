@@ -2,6 +2,7 @@ import { findTab, groupTabs, type Folder, type Tab } from '@aetheros/shared';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { stepWithin, type Drop } from './dnd.ts';
+import { nthTab, stepSpace, stepTab, tabOrder } from './order.ts';
 import { remember, readRemembered, spacePath, tabPath } from './paths.ts';
 import { addPane, removePane, splitSearch } from './split.ts';
 import { useShell } from './ShellContext.tsx';
@@ -213,6 +214,44 @@ export function useActions() {
       void dispatch(drop.command);
     };
 
+    const restore = async (tab: Tab): Promise<void> => {
+      goToTab(tab);
+      await dispatch({ type: 'tab.restore', id: tab.id });
+    };
+
+    /** Brings back the tab archived most recently in this Space. */
+    const restoreLatest = async (): Promise<boolean> => {
+      if (!space) return false;
+      const latest = groupTabs(state, space.id).archived[0];
+      if (!latest) {
+        notify('Nothing to restore in this Space.');
+        return false;
+      }
+      await restore(latest);
+      return true;
+    };
+
+    /** Previous or next tab in sidebar order, wrapping; a tab outside a split leaves the split. */
+    const stepTabBy = (delta: -1 | 1): void => {
+      if (!space) return;
+      const next = stepTab(tabOrder(state, space.id), currentTab?.id, delta);
+      if (next && next.id !== currentTab?.id) goToTab(next);
+    };
+
+    /** The nth tab in sidebar order (9 is the last). Returns whether there was such a tab. */
+    const goToNthTab = (n: number): boolean => {
+      if (!space) return false;
+      const tab = nthTab(tabOrder(state, space.id), n);
+      if (!tab) return false;
+      if (tab.id !== currentTab?.id) goToTab(tab);
+      return true;
+    };
+
+    const stepSpaceBy = (delta: -1 | 1): void => {
+      const next = stepSpace(state.spaces, space?.id, delta);
+      if (next && next.id !== space?.id) goToSpace(next.id);
+    };
+
     return {
       goToTab,
       goToSpace,
@@ -244,10 +283,11 @@ export function useActions() {
       /** Pin a tab into a folder of its Space, or (null) take it out to loose Pinned. */
       moveToFolder: (tab: Tab, folderId: string | null) =>
         dispatch({ type: 'tab.move', id: tab.id, tier: 'pinned', folderId }),
-      restore: async (tab: Tab): Promise<void> => {
-        goToTab(tab);
-        await dispatch({ type: 'tab.restore', id: tab.id });
-      },
+      restore,
+      restoreLatest,
+      stepTabBy,
+      goToNthTab,
+      stepSpaceBy,
       remove: (tab: Tab) => dispatch({ type: 'tab.delete', id: tab.id }),
       clearToday: (spaceId: string) => dispatch({ type: 'archive.clear', spaceId }),
     };

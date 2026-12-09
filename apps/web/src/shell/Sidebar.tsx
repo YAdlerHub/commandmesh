@@ -102,7 +102,7 @@ export function Sidebar() {
 
         <button
           type="button"
-          onClick={openPalette}
+          onClick={() => openPalette()}
           data-testid="command-trigger"
           className="mx-1 mt-1 flex h-9 items-center gap-2 rounded-md bg-gunmetal px-2.5 text-left text-muted hover:text-titanium"
         >
@@ -213,7 +213,7 @@ export function Sidebar() {
                   className={iconButton}
                   aria-label="New tab"
                   title={`New tab (${displayKeys('Mod+K')})`}
-                  onClick={openPalette}
+                  onClick={() => openPalette()}
                   data-testid="new-tab"
                 >
                   <Icon name="plus" size={14} />

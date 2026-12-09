@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PaletteBox } from '../components/PaletteBox.tsx';
 import { errorMessage } from '../lib/api.ts';
 import { useMesh } from '../lib/mesh/useMesh.ts';
@@ -12,7 +12,14 @@ import { useCurrent } from './useCurrent.ts';
 import { useWorkspace } from './WorkspaceProvider.tsx';
 
 /** The in-app command bar: find a tab, open a view, switch Space, or run a command on a node. */
-export function CommandPalette({ onClose }: { onClose: () => void }) {
+export function CommandPalette({
+  onClose,
+  initialQuery = '',
+}: {
+  onClose: () => void;
+  /** Text the bar opens with, such as "split with ". */
+  initialQuery?: string;
+}) {
   const { state, dispatch } = useWorkspace();
   const { kinds, toggleSidebar, editSpace, openArchive } = useShell();
   const { space, tab: focused, panes } = useCurrent();
@@ -21,9 +28,15 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const spaceId = space?.id ?? state.spaces[0]?.id ?? '';
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // A bar that opens with text in it starts with the caret after it, ready to type the rest.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (input) input.setSelectionRange(input.value.length, input.value.length);
+  }, []);
 
   const paneIds = useMemo(() => panes.map((p) => p.id), [panes]);
   const focusedId = focused?.id;

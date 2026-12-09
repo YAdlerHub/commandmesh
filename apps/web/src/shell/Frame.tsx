@@ -11,6 +11,7 @@ import { Icon } from './icons.tsx';
 import { displayKeys } from './keymap.ts';
 import { Landing, OpenKind, SpaceHome, TabRoute } from './Routes.tsx';
 import { ShellContext, type ShellUi } from './ShellContext.tsx';
+import { Shortcuts } from './Shortcuts.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { SpaceDialog } from './SpaceDialog.tsx';
 import { useActions } from './useActions.ts';
@@ -55,7 +56,8 @@ export function Frame() {
   const navigate = useNavigate();
 
   const [hidden, setHidden] = useState(readSidebarHidden);
-  const [palette, setPalette] = useState(false);
+  /** Null while the command bar is closed; otherwise the text it opened with. */
+  const [palette, setPalette] = useState<string | null>(null);
   const [spaceEditor, setSpaceEditor] = useState<string | null>(null);
   const [archive, setArchive] = useState(false);
 
@@ -75,7 +77,7 @@ export function Frame() {
       health,
       refreshHealth,
       sidebarHidden: hidden,
-      openPalette: () => setPalette(true),
+      openPalette: (query = '') => setPalette(query),
       toggleSidebar: () =>
         setHidden((h) => {
           try {
@@ -102,22 +104,6 @@ export function Frame() {
   );
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-      const key = e.key.toLowerCase();
-      if (key === 'k' || key === 't' || key === 'l') {
-        e.preventDefault();
-        setPalette(true);
-      } else if (key === 'b') {
-        e.preventDefault();
-        ui.toggleSidebar();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [ui]);
-
-  useEffect(() => {
     document.title =
       tab && space
         ? `${tab.title} · ${space.name} — ${APP_NAME}`
@@ -128,6 +114,7 @@ export function Frame() {
 
   return (
     <ShellContext.Provider value={ui}>
+      <Shortcuts />
       <div
         className="flex h-full gap-2 bg-obsidian p-2"
         style={{ '--accent': SPACE_ACCENT_HEX[space?.accent ?? 'cobalt'] } as React.CSSProperties}
@@ -207,7 +194,9 @@ export function Frame() {
           </div>
         </main>
       </div>
-      {palette && <CommandPalette onClose={() => setPalette(false)} />}
+      {palette !== null && (
+        <CommandPalette initialQuery={palette} onClose={() => setPalette(null)} />
+      )}
       {spaceEditor && <SpaceDialog target={spaceEditor} onClose={() => setSpaceEditor(null)} />}
       {archive && <ArchiveDialog onClose={() => setArchive(false)} />}
     </ShellContext.Provider>

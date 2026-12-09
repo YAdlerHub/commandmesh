@@ -804,3 +804,191 @@ test.describe('pinned folders', () => {
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 });
+
+async function archivedTitles(spaceId: string): Promise<string[]> {
+  const { state } = await workspace();
+  return state.tabs
+    .filter((t) => t.tier === 'archived' && t.spaceId === spaceId)
+    .map((t) => t.title);
+}
+
+/**
+ * Waits until the sidebar shows `title` as the tab in view. The URL changes a moment before the page
+ * has re-rendered, and a key pressed in between still sees the old tab, as it would for a person
+ * who presses before the highlight moves; so the tests wait for what a person would see.
+ */
+const onTab = (page: Page, title: string) =>
+  expect(link(page, title)).toHaveAttribute('aria-current', 'page');
+
+test.describe('keyboard', () => {
+  test('Alt+Up and Alt+Down walk the tabs in the order the sidebar shows them, and wrap', async ({
+    page,
+  }) => {
+    // Today reads C, B, A (newest on top); pinning B puts it first. Order: B, C, A.
+    const { spaceId, ids } = await openTabs('settings', ['A', 'B', 'C']);
+    const [a = '', b = '', c = ''] = ids;
+    await send({ type: 'tab.move', id: b, tier: 'pinned' });
+    await signIn(page, `/s/${spaceId}/t/${b}`);
+    await expect(link(page, 'B')).toHaveAttribute('aria-current', 'page');
+
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect(page).toHaveURL(new RegExp(`/t/${c}$`));
+    await onTab(page, 'C');
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect(page).toHaveURL(new RegExp(`/t/${a}$`));
+    await onTab(page, 'A');
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect(page).toHaveURL(new RegExp(`/t/${b}$`)); // wrapped to the first
+    await onTab(page, 'B');
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect(page).toHaveURL(new RegExp(`/t/${a}$`)); // and back round to the last
+    await onTab(page, 'A');
+  });
+
+  test('keys that mean something in a text box are left to it', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await page.getByTestId('new-folder').click();
+    await expect(page.getByTestId('folder-rename')).toBeFocused();
+    const before = page.url();
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.keyboard.press('Control+2');
+    expect(page.url()).toBe(before);
+    // The command bar chord still works there: it never types anything.
+    await page.keyboard.press('Control+k');
+    await expect(page.getByTestId('command-palette')).toBeVisible();
+  });
+
+  test('Alt+Shift+Left and Right go to the previous and next Space, and wrap', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One']);
+    await send({ type: 'space.create', id: uuid(), name: 'Lab', icon: 'flask', accent: 'amber' });
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await expect(page.getByTestId('frame')).toHaveAttribute('data-space', 'Home');
+
+    await page.keyboard.press('Alt+Shift+ArrowRight');
+    await expect(page.getByTestId('frame')).toHaveAttribute('data-space', 'Lab');
+    await page.keyboard.press('Alt+Shift+ArrowRight');
+    await expect(page.getByTestId('frame')).toHaveAttribute('data-space', 'Home');
+    await page.keyboard.press('Alt+Shift+ArrowLeft');
+    await expect(page.getByTestId('frame')).toHaveAttribute('data-space', 'Lab');
+  });
+
+  test('Ctrl+\\ opens the command bar ready to choose what to split with', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two', 'Three']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await expect(page.getByTestId('frame')).toBeVisible();
+
+    await page.keyboard.press('Control+Backslash');
+    await expect(page.getByTestId('palette-input')).toBeFocused();
+    await expect(page.getByTestId('palette-input')).toHaveValue('split with ');
+    const options = page.getByRole('option');
+    await expect(options).toHaveText([/Split with Three/, /Split with Two/]);
+    // The caret is after the text: typing narrows the list instead of replacing it.
+    await page.keyboard.type('tw');
+    await expect(page.getByTestId('palette-input')).toHaveValue('split with tw');
+    await expect(options).toHaveText([/Split with Two/]);
+    await page.keyboard.press('Enter');
+
+    await expect(panes(page)).toHaveCount(2);
+    await expect(page).toHaveURL(new RegExp(`\\?split=${ids[0]},${ids[1]}$`));
+  });
+
+  test('Alt+W closes the focused pane of a split, and leaves the key alone otherwise', async ({
+    page,
+  }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await onTab(page, 'One');
+    const before = page.url();
+    await page.keyboard.press('Alt+w');
+    expect(page.url()).toBe(before);
+    await expect(page.getByTestId('workspace-notice')).toHaveCount(0);
+
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}?split=${ids[0]},${ids[1]}`);
+    await expect(panes(page)).toHaveCount(2);
+    await page.keyboard.press('Alt+w');
+    await expect(panes(page)).toHaveCount(0);
+    // The tab itself is still open.
+    await expect(row(page, 'One')).toBeVisible();
+    await expect(row(page, 'Two')).toBeVisible();
+    expect(await archivedTitles(spaceId)).toEqual([]);
+  });
+
+  // Browsers keep these chords, so a web page never sees them there; the desktop app passes them
+  // on. Playwright injects the events into the page itself, so this proves the page's handler, not
+  // that any particular browser delivers them (the Settings table says which are desktop-only).
+  test('the desktop chords close, restore, number and cycle tabs once the host passes them on', async ({
+    page,
+  }) => {
+    // Today reads C, B, A.
+    const { spaceId, ids } = await openTabs('settings', ['A', 'B', 'C']);
+    const [a = '', b = '', c = ''] = ids;
+    await signIn(page, `/s/${spaceId}/t/${c}`);
+
+    await onTab(page, 'C');
+    await page.keyboard.press('Control+2');
+    await expect(page).toHaveURL(new RegExp(`/t/${b}$`));
+    await onTab(page, 'B');
+    await page.keyboard.press('Control+9'); // 9 is the last, however many there are
+    await expect(page).toHaveURL(new RegExp(`/t/${a}$`));
+    await onTab(page, 'A');
+    await page.keyboard.press('Control+Tab'); // after the last comes the first
+    await expect(page).toHaveURL(new RegExp(`/t/${c}$`));
+    await onTab(page, 'C');
+    await page.keyboard.press('Control+Shift+Tab');
+    await expect(page).toHaveURL(new RegExp(`/t/${a}$`));
+    await onTab(page, 'A');
+    await page.keyboard.press('Control+7'); // no seventh tab: nothing happens
+    await expect(page).toHaveURL(new RegExp(`/t/${a}$`));
+
+    // Close the tab in view: it is archived and the window moves to a neighbour.
+    await page.keyboard.press('Control+w');
+    await expect.poll(() => archivedTitles(spaceId)).toEqual(['A']);
+    await expect(page).toHaveURL(new RegExp(`/t/${b}$`));
+    await expect(row(page, 'A')).toHaveCount(0);
+
+    // Restore brings it back, on top of Today, and shows it.
+    await page.keyboard.press('Control+Shift+t');
+    await expect(page).toHaveURL(new RegExp(`/t/${a}$`));
+    await expect.poll(() => titles('today', spaceId)).toEqual(['A', 'C', 'B']);
+    expect(await archivedTitles(spaceId)).toEqual([]);
+
+    // Nothing left to restore says so instead of doing nothing.
+    await page.keyboard.press('Control+Shift+t');
+    await expect(page.getByTestId('workspace-notice')).toContainText('Nothing to restore');
+  });
+
+  test('closing a pinned tab by keyboard is refused with a reason, not done', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One']);
+    await send({ type: 'tab.move', id: ids[0] ?? '', tier: 'pinned' });
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await onTab(page, 'One');
+    await page.keyboard.press('Control+w');
+    await expect(page.getByTestId('workspace-notice')).toContainText('Only tabs in Today');
+    expect(await titles('pinned', spaceId)).toEqual(['One']);
+    expect(await archivedTitles(spaceId)).toEqual([]);
+  });
+
+  test('Settings lists every shortcut and marks the ones only the desktop app receives', async ({
+    page,
+  }) => {
+    const { spaceId } = await openTabs('settings', ['Settings']);
+    const id = (await workspace()).state.tabs[0]?.id ?? '';
+    await signIn(page, `/s/${spaceId}/t/${id}`);
+    const table = page.getByTestId('shortcuts');
+    await expect(table).toBeVisible();
+    const entry = (text: string) => table.locator('dd', { hasText: text });
+    await expect(entry('Show or hide the sidebar')).not.toContainText('Desktop app only');
+    await expect(entry('Go to the previous or next tab')).not.toContainText('Desktop app only');
+    await expect(entry('Close the tab')).toContainText('Desktop app only');
+    await expect(entry('Bring back the tab')).toContainText('Desktop app only');
+    await expect(entry('Go to the nth tab')).toContainText('Desktop app only');
+    await expect(table.locator('dt', { hasText: 'Ctrl+Tab' })).toBeVisible();
+    const { default: AxeBuilder } = await import('@axe-core/playwright');
+    const results = await new AxeBuilder({ page })
+      .include('[data-testid="shortcuts"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+});

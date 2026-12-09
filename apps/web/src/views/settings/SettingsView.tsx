@@ -4,7 +4,7 @@ import { KeyValue, Panel } from '../../components/Panel.tsx';
 import { Button } from '../../components/ui.tsx';
 import { formatUptime } from '../../lib/format.ts';
 import { useNow } from '../../lib/useNow.ts';
-import { SHORTCUTS, displayKeys } from '../../shell/keymap.ts';
+import { SHORTCUTS, displayKeys, shortcutKeys } from '../../shell/keymap.ts';
 import { useShell } from '../../shell/ShellContext.tsx';
 import { useWorkspace } from '../../shell/WorkspaceProvider.tsx';
 
@@ -120,9 +120,19 @@ function ShortcutsPanel() {
         data-testid="shortcuts"
       >
         {SHORTCUTS.map((s) => (
-          <div key={s.keys} className="contents">
-            <dt className="font-mono text-muted">{displayKeys(s.keys)}</dt>
-            <dd className="m-0 mb-1.5 @md:mb-0">{displayKeys(s.does)}</dd>
+          <div key={s.id} className="contents">
+            <dt className="font-mono text-muted">{displayKeys(shortcutKeys(s))}</dt>
+            <dd className="m-0 mb-1.5 @md:mb-0">
+              {displayKeys(s.does)}
+              {s.reach === 'desktop' && (
+                <span
+                  className="ml-2 rounded border border-line px-1.5 py-px text-[11px] text-muted"
+                  title="A web browser keeps this key for itself, so only the desktop app receives it."
+                >
+                  Desktop app only
+                </span>
+              )}
+            </dd>
           </div>
         ))}
       </dl>

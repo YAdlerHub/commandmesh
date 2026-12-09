@@ -132,12 +132,16 @@ export async function setMainBounds(
   }, bounds);
 }
 
-/** Presses Ctrl+Shift+Space through the X server, like a person at the keyboard. */
-export async function pressQuickBarShortcut(): Promise<void> {
+/**
+ * Presses a chord through the X server, like a person at the keyboard: the real operating-system
+ * input path, not a synthetic event injected into the page. Keys are X keysym names, modifiers
+ * first (`pressKeys('Control_L', 'Shift_L', 'space')`).
+ */
+export async function pressKeys(...keysyms: string[]): Promise<void> {
   const display = process.env['DISPLAY'];
   if (!display) throw new Error('DISPLAY is not set: run these tests under xvfb-run.');
   await new Promise<void>((resolve, reject) => {
-    const child = spawn('python3', [XKEY, 'Control_L', 'Shift_L', 'space'], {
+    const child = spawn('python3', [XKEY, ...keysyms], {
       env: { ...process.env, DISPLAY: display },
       stdio: ['ignore', 'inherit', 'inherit'],
     });
@@ -147,5 +151,8 @@ export async function pressQuickBarShortcut(): Promise<void> {
     );
   });
 }
+
+export const pressQuickBarShortcut = (): Promise<void> =>
+  pressKeys('Control_L', 'Shift_L', 'space');
 
 export const url = (page: Page, path: string): string => new URL(path, page.url()).href;

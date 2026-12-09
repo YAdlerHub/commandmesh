@@ -10,6 +10,7 @@ import {
   getMainBounds,
   launchApp,
   mainWindow,
+  pressKeys,
   pressQuickBarShortcut,
   privateDir,
   setMainBounds,
@@ -100,6 +101,32 @@ test('the real Ctrl+Shift+Space opens the quick bar; Enter opens a view; Esc clo
   await pressQuickBarShortcut();
   await expect.poll(() => quickVisible(run as RunningApp), { timeout: 10_000 }).toBe(true);
   await expect(input).toHaveValue('');
+});
+
+test('the chords a browser keeps for itself reach the page here: close, restore and number tabs', async () => {
+  run = await launchApp();
+  const main = await mainWindow(run);
+  await expect(main.getByTestId('daemon-status')).toContainText('Daemon online');
+  await main.getByTestId('open-settings').click();
+  await expect(main.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await main.getByTestId('new-tab').click();
+  await main.getByTestId('palette-input').pressSequentially('mes', { delay: 40 });
+  await main.getByTestId('palette-input').press('Enter');
+  await expect(main.getByRole('heading', { level: 1, name: 'Mesh' })).toBeVisible();
+  const rows = main.getByTestId('today').getByTestId('tab-row');
+  await expect(rows).toHaveCount(2);
+
+  // These go in through the X server to the focused window, so what is proved is that the desktop
+  // window receives them and nothing in Electron claims them first. Windows and macOS deliver keys
+  // differently and are not covered here.
+  await main.bringToFront();
+  await pressKeys('Control_L', '2');
+  await expect(main.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await pressKeys('Control_L', 'w');
+  await expect(rows).toHaveCount(1);
+  await pressKeys('Control_L', 'Shift_L', 't');
+  await expect(rows).toHaveCount(2);
+  await expect(main.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 });
 
 test('starts and stops the local node agent, which really appears in the Mesh view', async () => {
