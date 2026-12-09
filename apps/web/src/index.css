@@ -17,6 +17,15 @@
     ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
+/* The active Space's accent. Flat colour only; the shell sets --accent per Space. */
+@theme inline {
+  --color-accent: var(--accent);
+}
+
+:root {
+  --accent: #3b82f6;
+}
+
 @layer base {
   html,
   body,
@@ -31,6 +40,11 @@
     font-size: 13px;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
+  }
+  button,
+  input,
+  select {
+    font: inherit;
   }
   :focus-visible {
     outline: 2px solid var(--color-cobalt);

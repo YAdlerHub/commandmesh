@@ -10,6 +10,8 @@ import { loadOrCreateOwnerToken, resolveDataDir } from './config.js';
 import { openDb } from './db.js';
 import { MeshHub } from './mesh/hub.js';
 import { registerMeshRoutes } from './mesh/routes.js';
+import { registerWorkspaceRoutes } from './workspace/routes.js';
+import { WorkspaceStore } from './workspace/store.js';
 import { AttemptLimiter, SESSION_COOKIE, createHostPolicy } from './security.js';
 
 declare module 'fastify' {
@@ -105,6 +107,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   registerMeshRoutes(app, { hub, auth, policy, pairLimiter: new AttemptLimiter(5, 60_000) });
+  registerWorkspaceRoutes(app, { store: new WorkspaceStore(db, now), auth });
 
   const webDir = options.webDir;
   if (webDir && existsSync(join(webDir, 'index.html'))) {

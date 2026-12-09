@@ -1,6 +1,6 @@
 # Mesh and Mobile Control Center: nodes, pairing, jobs (P1)
 
-View 5 of the control plane, and the backbone every later phase builds on: a daemon that knows
+View 5 of the control plane (a tab in the [Tessera shell](shell.md)), and the backbone every later phase builds on: a daemon that knows
 which of your computers are online, what they have installed, and can safely run work on them.
 
 ## What it does
@@ -63,7 +63,8 @@ pnpm install && pnpm build
 pnpm start                         # prints http://127.0.0.1:4317/?token=...  (open it)
 ```
 
-1. Open **Mesh**, click **Pair device**: a code and QR appear.
+1. Press `Ctrl+K`, type `mesh`, press Enter (or use the **Mesh** tile on an empty Space), then click
+   **Pair device**: a code and QR appear.
 2. On the machine to add (this one works too):
    ```bash
    node node-agent/dist/cli.js pair --url http://127.0.0.1:4317 --code ABCD-EFGH --allow ~/projects
@@ -80,27 +81,27 @@ commands, a real Git worktree, a real cancel and a real revoke, every step asser
 is discarded if any assertion or the zero-error budget fails. Only the cursor overlay and captions
 are cosmetic.
 
-**1. Locked until signed in, honest empty state** (14 s)
+**1. Locked until signed in, honest empty state** (13 s)
 
 ![Locked until signed in, honest empty state](media/mesh/clip-01-access.gif)
 
-**2. Pair two real nodes with single-use codes** (25 s)
+**2. Pair two real nodes with single-use codes** (24 s)
 
 ![Pair two real nodes with single-use codes](media/mesh/clip-02-pairing.gif)
 
-**3. Environment scanner and a confirmed, real install** (27 s)
+**3. Environment scanner and a confirmed, real install** (30 s)
 
 ![Environment scanner and a confirmed, real install](media/mesh/clip-03-scanner.gif)
 
-**4. Run, isolate in a Git worktree, cancel, refuse** (63 s)
+**4. Run, isolate in a Git worktree, cancel, refuse** (62 s)
 
 ![Run, isolate in a Git worktree, cancel, refuse](media/mesh/clip-04-jobs.gif)
 
-**5. Offline, automatic reconnect, revoke** (19 s)
+**5. Offline, automatic reconnect, revoke** (22 s)
 
 ![Offline, automatic reconnect, revoke](media/mesh/clip-05-lifecycle.gif)
 
-[Full recording, all five chapters in one MP4 (148 s)](media/mesh/demo.mp4)
+[Full recording, all five chapters in one MP4 (150 s)](media/mesh/demo.mp4)
 
 All screenshots are 2x PNGs in [`media/mesh/`](media/mesh/):
 

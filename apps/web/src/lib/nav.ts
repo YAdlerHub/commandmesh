@@ -1,28 +1,49 @@
-import { VIEWS, type Capability, type ViewDefinition } from '@aetheros/shared';
+import { VIEWS, type Capability } from '@aetheros/shared';
 
-export interface NavEntry extends ViewDefinition {
-  /** True only when the daemon reports the capability AND this build ships the view module. */
+/** Something that can be opened as a tab: one of the six views, or the settings page. */
+export interface KindEntry {
+  /** Stable id; also the tab `kind` stored in the workspace. */
+  id: string;
+  label: string;
+  /** One-line description shown on the Space home. */
+  summary: string;
+  /** True only when the daemon reports the capability AND this build ships the module. */
   available: boolean;
-  /** Why a view is unavailable, shown to the user instead of a dead control. */
+  /** Why it is unavailable, shown to the user instead of a dead control. */
   reason?: string;
 }
 
+const SETTINGS = {
+  id: 'settings',
+  label: 'Settings',
+  summary: 'Daemon status, desktop app options and workspace preferences.',
+} as const;
+
 /**
- * Resolves sidebar entries. A view is enabled only when both halves exist, so navigation can
- * never lead to a hollow screen: the backend must advertise the capability and the frontend
- * must have registered a component for it.
+ * Resolves what can be opened. A kind is enabled only when both halves exist, so a tab can never
+ * lead to a hollow screen: the backend must advertise the capability (when the kind needs one) and
+ * the frontend must have registered a component for it.
  */
-export function resolveNav(
+export function resolveKinds(
   capabilities: readonly Capability[] | undefined,
-  implemented: ReadonlySet<Capability>,
-): NavEntry[] {
-  const reported = new Set(capabilities ?? []);
-  return VIEWS.map((view) => {
-    const available = reported.has(view.id) && implemented.has(view.id);
-    if (available) return { ...view, available };
-    const reason = !implemented.has(view.id)
-      ? 'Not implemented yet'
-      : 'The running daemon does not provide this capability';
-    return { ...view, available, reason };
+  implemented: ReadonlySet<string>,
+): KindEntry[] {
+  const reported = new Set<string>(capabilities ?? []);
+  const entries: (Omit<KindEntry, 'available'> & { needsCapability: boolean })[] = [
+    ...VIEWS.map((v) => ({ id: v.id, label: v.label, summary: v.summary, needsCapability: true })),
+    { ...SETTINGS, needsCapability: false },
+  ];
+  return entries.map(({ needsCapability, ...entry }) => {
+    if (!implemented.has(entry.id)) {
+      return { ...entry, available: false, reason: 'Not implemented yet' };
+    }
+    if (needsCapability && !reported.has(entry.id)) {
+      return {
+        ...entry,
+        available: false,
+        reason: 'The running daemon does not provide this capability',
+      };
+    }
+    return { ...entry, available: true };
   });
 }

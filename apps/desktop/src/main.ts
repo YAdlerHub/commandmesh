@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { app, Menu } from 'electron';
 import { DesktopApp } from './app.js';
 import { runSmokeTest } from './smoke.js';
+import { APP_NAME } from '@aetheros/shared';
 
 const argv = new Set(process.argv.slice(1));
 const smoke = argv.has('--smoke-test');
@@ -55,14 +56,14 @@ if (!smoke && !app.requestSingleInstanceLock()) {
       if (smoke) await runSmokeTest(desktop);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`AetherOS could not start: ${message}`);
+      console.error(`${APP_NAME} could not start: ${message}`);
       if (smoke) {
         console.error('SMOKE_FAIL');
         app.exit(1);
         return;
       }
       const { dialog } = await import('electron');
-      dialog.showErrorBox('AetherOS could not start', message);
+      dialog.showErrorBox(`${APP_NAME} could not start`, message);
       app.exit(1);
     }
   });

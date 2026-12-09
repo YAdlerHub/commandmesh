@@ -61,16 +61,17 @@ test.describe('quick command bar', () => {
   test('lists only the views that exist and opens one with the keyboard', async ({ page }) => {
     await openQuickBar(page);
     const items = page.getByTestId('quick-item');
-    // Only the Mesh view is built; the bar must not offer views that are "not implemented yet".
-    await expect(items).toHaveCount(1);
+    // Only Mesh and Settings are built; the bar must not offer views that are "not implemented yet".
+    await expect(items).toHaveCount(2);
     await expect(items.first()).toContainText('Open Mesh');
+    await expect(items.nth(1)).toContainText('Open Settings');
     await expect(page.getByRole('option', { name: /Open Workflows/ })).toHaveCount(0);
 
     await page.getByTestId('quick-input').fill('xyz');
     await expect(page.getByTestId('quick-notice')).toContainText('Nothing matches “xyz”');
     await page.getByTestId('quick-input').fill('mes');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/mesh$/);
+    await expect(page).toHaveURL(/\/s\/[0-9a-f-]{36}\/t\/[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Mesh' })).toBeVisible();
   });
 
@@ -103,7 +104,7 @@ test.describe('quick command bar', () => {
     await expect(input).toHaveValue('');
 
     await page.getByRole('button', { name: 'Show in Mesh' }).click();
-    await expect(page).toHaveURL(/\/mesh\?node=/);
+    await expect(page).toHaveURL(/\/s\/[0-9a-f-]{36}\/t\/[0-9a-f-]{36}$/);
     // 6 * 7 is computed by the node, so this text can only come from a command that really ran.
     await expect(page.getByLabel('Job output')).toContainText('quick-42', { timeout: 20_000 });
     await expect(page.getByTestId('job-log').getByText('succeeded')).toBeVisible();
@@ -141,7 +142,9 @@ test.describe('desktop settings in a plain browser', () => {
   test('the Desktop app panel is absent, not shown disabled', async ({ page }) => {
     await page.goto(`/?token=${E2E_OWNER_TOKEN}`);
     await expect(page.getByTestId('daemon-status')).toContainText('Daemon online');
+    await page.getByTestId('open-settings').click();
+    await expect(page.getByTestId('settings')).toBeVisible();
     await expect(page.getByTestId('desktop-panel')).toHaveCount(0);
-    await expect(page.getByText('Start the agent whenever AetherOS starts')).toHaveCount(0);
+    await expect(page.getByText('Start the agent whenever Tessera starts')).toHaveCount(0);
   });
 });

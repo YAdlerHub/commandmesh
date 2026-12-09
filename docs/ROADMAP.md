@@ -9,13 +9,22 @@ and `docs/features/<slug>.md` written. Nothing is marked done on the strength of
 | P0    | Monorepo, tooling, design tokens, app shell, proof pipeline, CI           | **Done**    |
 | P1    | Core + mesh protocol + node agent + View 5 (Mesh & Mobile Control Center) | **Done**    |
 | P2    | Electron desktop app, tray, `Ctrl+Shift+Space`, installer, release flow   | **Built**   |
-| P3    | View 1: AI & CLI Hub                                                      | Not started |
+| S0    | Research record: Arc UX, landscape, licence register, ADR 0001            | **Done**    |
+| S1    | Tessera shell: Spaces, tiers, tabs, command bar, daemon workspace API     | **Built**   |
+| S2    | Split view, drag-and-drop, pinned folders, full keyboard map              | Not started |
+| P3    | View 1: AI & CLI Hub (ACP client, provider router, PTY tabs, telemetry)   | Not started |
 | P4    | View 3: Task board                                                        | Not started |
 | P5    | View 2: Workflow canvas                                                   | Not started |
 | P6    | View 4: Memory, wiki and knowledge graph                                  | Not started |
 | P7    | View 6: Utilities, security and integrations                              | Not started |
 | P8    | Android companion app                                                     | Not started |
 | P9    | Cross-view regression suite, accessibility/perf pass, README showcase     | Not started |
+
+S1 is **Built**, not Done: it is verified on Linux (unit, browser e2e with axe and a zero-error
+budget, desktop e2e, recorded proofs). What is still open is CI on the renamed Windows workflow, the
+owner's visual sign-off on the new look, and a trademark check on the provisional name **Tessera**.
+Arc could not be forked or run (closed source, sunsets 22 Dec 2026), so the shell reimplements its
+documented interaction model; see [ADR 0001](decisions/0001-ui-direction.md) and `docs/research/`.
 
 P2 is **Built**, not Done: it is verified on Linux, and Windows CI builds both installers, installs
 them silently and smoke-launches the installed app. Still outstanding is trying it on a real Windows
@@ -26,6 +35,10 @@ PC (tray icon, shortcut, login item), which only the owner can do. See `docs/fea
 - **Stack:** pnpm workspaces, TypeScript 6.0 (pinned: `typescript-eslint` does not yet support 7),
   Fastify 5 core, React 19 + Vite + Tailwind 4 UI, Electron desktop shell, Zod 4 shared contracts.
 - **One UI:** the daemon serves the web UI on loopback; Electron embeds the same build.
+- **Shell:** an Arc-style workspace (Spaces; Favorites / Pinned / Today / Archive; tabs; command bar).
+  The layout is stored in the daemon and every change is one command run by one pure function in
+  `@aetheros/shared`. Each later phase adds one **tab kind**. `AGENTS.md`'s flat, dense, gradient-free
+  look still applies, so Arc's gradients become a flat per-Space accent.
 - **Honest UI:** a view is enabled only when the daemon advertises its capability **and** the web
   build ships its module. Everything else renders as "Not implemented yet", never as a stub.
 - **Proof:** every user-visible phase ships a scripted, asserted walkthrough recorded as MP4, GIF

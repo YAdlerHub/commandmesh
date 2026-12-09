@@ -1,23 +1,96 @@
 {
   "slug": "shell",
-  "title": "App shell: live daemon status, honest disabled views, real outage and recovery",
-  "generatedAt": "2026-12-09T14:03:13.478Z",
+  "title": "Tessera shell: Spaces, Favorites / Pinned / Today, command bar, archive, shared layout",
+  "generatedAt": "2026-12-09T19:11:17.926Z",
   "video": {
     "mp4": "demo.mp4",
-    "gif": "demo.gif",
-    "gifBytes": 3072191,
-    "gifSettings": "10fps 960px 96 colours",
-    "durationSeconds": 28.6,
-    "mp4Bytes": 389997
+    "durationSeconds": 90.4,
+    "mp4Bytes": 1027878
   },
-  "clips": [],
+  "clips": [
+    {
+      "file": "clip-01-sign-in.gif",
+      "title": "Locked until signed in",
+      "startSeconds": 0,
+      "durationSeconds": 5.8,
+      "bytes": 583244,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-02-home.gif",
+      "title": "A Space, its tiers and what can be opened",
+      "startSeconds": 5.8,
+      "durationSeconds": 7.4,
+      "bytes": 526286,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-03-tabs.gif",
+      "title": "Open views as tabs, from the launcher and the command bar",
+      "startSeconds": 13.2,
+      "durationSeconds": 14.6,
+      "bytes": 1419099,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-04-tiers.gif",
+      "title": "Pin a tab and add one to Favorites",
+      "startSeconds": 27.8,
+      "durationSeconds": 8.3,
+      "bytes": 397832,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-05-spaces.gif",
+      "title": "A second Space with its own tabs and accent",
+      "startSeconds": 36.1,
+      "durationSeconds": 15.1,
+      "bytes": 706902,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-06-archive.gif",
+      "title": "Closing archives; the Archive restores",
+      "startSeconds": 51.2,
+      "durationSeconds": 19.5,
+      "bytes": 1085709,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-07-persist.gif",
+      "title": "The layout lives in the daemon, so it survives a reload",
+      "startSeconds": 70.7,
+      "durationSeconds": 3.1,
+      "bytes": 411724,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-08-outage.gif",
+      "title": "Sidebar toggle, and an honest outage and recovery",
+      "startSeconds": 73.7,
+      "durationSeconds": 16.7,
+      "bytes": 751215,
+      "settings": "10fps 960px 96 colours"
+    }
+  ],
   "screenshots": [
-    "01-overview.png",
-    "02-disabled-views.png",
-    "03-not-implemented.png",
-    "04-daemon-unreachable.png",
-    "05-recovered.png",
-    "06-keyboard-focus.png"
+    "01-locked.png",
+    "02-space-home.png",
+    "03-not-built-yet.png",
+    "04-mesh-tab.png",
+    "05-command-bar.png",
+    "06-settings-tab.png",
+    "07-tab-menu.png",
+    "08-favorites-and-pinned.png",
+    "09-new-space.png",
+    "10-second-space.png",
+    "11-archived.png",
+    "12-archive.png",
+    "13-home-again.png",
+    "14-after-reload.png",
+    "15-sidebar-hidden.png",
+    "16-daemon-unreachable.png",
+    "17-recovered.png"
   ],
   "errorBudget": "zero unexpected console/page/network errors"
 }

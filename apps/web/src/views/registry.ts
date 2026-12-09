@@ -1,15 +1,22 @@
-import type { Capability } from '@aetheros/shared';
+import type { Tab } from '@aetheros/shared';
 import type { ComponentType } from 'react';
 import { MeshView } from './mesh/MeshView.tsx';
+import { SettingsView } from './settings/SettingsView.tsx';
+
+/** What a tab's view receives. The view reads and updates its own tab; the shell persists it. */
+export interface TabViewProps {
+  tab: Tab;
+  /** Replaces the tab's params (for example the selected node). Saved by the daemon. */
+  onParams: (params: Record<string, string>) => void;
+}
 
 /**
- * Frontend modules that exist in this build. Each phase registers its view here; until then the
- * navigation shows the view as "Not implemented yet" instead of a dead link.
+ * Frontend modules that exist in this build, keyed by tab kind. Each phase registers its view here;
+ * until then the Space home shows that kind as unavailable instead of a dead tile.
  */
-export const VIEW_COMPONENTS: Partial<Record<Capability, ComponentType>> = {
+export const TAB_COMPONENTS: Readonly<Record<string, ComponentType<TabViewProps>>> = {
   mesh: MeshView,
+  settings: SettingsView,
 };
 
-export const IMPLEMENTED_VIEWS: ReadonlySet<Capability> = new Set(
-  Object.keys(VIEW_COMPONENTS) as Capability[],
-);
+export const IMPLEMENTED_KINDS: ReadonlySet<string> = new Set(Object.keys(TAB_COMPONENTS));

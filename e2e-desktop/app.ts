@@ -101,7 +101,7 @@ export async function quickWindow(run: RunningApp): Promise<Page> {
 
 /**
  * Windows are told apart by URL: the page's <title> overrides the BrowserWindow title, so the
- * quick bar and the main window are both called "AetherOS" once loaded.
+ * quick bar and the main window are both titled with the product name once loaded.
  */
 export async function quickVisible(run: RunningApp): Promise<boolean> {
   return run.app.evaluate(({ BrowserWindow }) =>

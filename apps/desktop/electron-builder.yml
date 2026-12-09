@@ -1,7 +1,7 @@
 # Packages the self-contained `app/` folder (see scripts/bundle.ts) into installers.
 appId: com.aetheros.desktop
-productName: AetherOS
-copyright: AetherOS
+productName: Tessera
+copyright: Tessera
 directories:
   app: app
   buildResources: build
@@ -22,12 +22,12 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: AetherOS
-  artifactName: AetherOS-Setup-${version}.${ext}
+  shortcutName: Tessera
+  artifactName: Tessera-Setup-${version}.${ext}
 msi:
   oneClick: false
   perMachine: false
-  artifactName: AetherOS-${version}.${ext}
+  artifactName: Tessera-${version}.${ext}
 linux:
   target:
     - dir

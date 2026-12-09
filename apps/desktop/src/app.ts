@@ -31,6 +31,7 @@ import { QUICK_BAR_SIZE, quickBarBounds } from './quickBarPlacement.js';
 import { SettingsStore } from './settings.js';
 import { buildTrayTemplate } from './trayMenu.js';
 import { MIN_SIZE, WindowStateStore, resolveWindow, type Display } from './windowState.js';
+import { APP_NAME } from '@aetheros/shared';
 
 export interface DesktopOptions {
   /** Folder holding main.js, daemon.mjs, agent.mjs, web/ and icons/. */
@@ -195,7 +196,7 @@ export class DesktopApp {
       minWidth: MIN_SIZE.width,
       minHeight: MIN_SIZE.height,
       show: false,
-      title: 'AetherOS',
+      title: APP_NAME,
       backgroundColor: '#0B0F14',
       autoHideMenuBar: true,
       webPreferences: this.webPreferences(),
@@ -271,7 +272,7 @@ export class DesktopApp {
       fullscreenable: false,
       alwaysOnTop: true,
       skipTaskbar: true,
-      title: 'AetherOS quick command',
+      title: `${APP_NAME} quick command`,
       backgroundColor: '#141921',
       webPreferences: this.webPreferences(),
     });
@@ -312,7 +313,7 @@ export class DesktopApp {
     try {
       const icon = nativeImage.createFromPath(join(this.options.appDir, 'icons', 'tray.png'));
       this.tray = new Tray(icon);
-      this.tray.setToolTip('AetherOS');
+      this.tray.setToolTip(APP_NAME);
       this.tray.on('click', () => this.openMain());
     } catch {
       this.tray = undefined; // no tray on this desktop: the window then closes normally

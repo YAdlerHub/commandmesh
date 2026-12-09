@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { APP_NAME } from '@aetheros/shared';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.js';
@@ -38,7 +39,7 @@ if (process.send) process.once('disconnect', shutdown);
 try {
   await app.listen({ host, port });
   console.log(
-    `\nAetherOS is running. Open the control plane:\n  http://${host}:${port}/?token=${ownerToken}\n`,
+    `\n${APP_NAME} is running. Open the control plane:\n  http://${host}:${port}/?token=${ownerToken}\n`,
   );
 } catch (error) {
   app.log.error(error);

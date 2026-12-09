@@ -65,7 +65,7 @@ test.describe('mesh view', () => {
     await page.getByLabel('Owner token').fill(E2E_OWNER_TOKEN);
     await page.getByRole('button', { name: 'Unlock' }).click();
     await expect(page.getByTestId('mesh-empty')).toBeVisible();
-    await expect(page).toHaveURL(/\/mesh$/);
+    await expect(page).toHaveURL(/\/s\/[0-9a-f-]{36}\/t\/[0-9a-f-]{36}$/);
   });
 
   test('shows an honest empty state, never a fabricated fleet', async ({ page }) => {
@@ -244,8 +244,10 @@ test.describe('mesh view', () => {
     await expect(page.getByTestId('device-count')).toHaveText('2 of 2 online');
     await page.getByTestId('device-alpha').click();
     await expect(page.getByTestId('device-detail')).toContainText('alpha');
-    await expect(page).toHaveURL(/node=/);
     await page.getByTestId('device-beta').click();
+    await expect(page.getByRole('heading', { level: 2, name: /beta/ })).toBeVisible();
+    // The selection belongs to the tab and is saved by the daemon, so it survives a reload.
+    await page.reload();
     await expect(page.getByRole('heading', { level: 2, name: /beta/ })).toBeVisible();
   });
 

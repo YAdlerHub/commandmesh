@@ -1,5 +1,6 @@
 import type { DesktopState } from '@aetheros/shared';
 import type { MenuItemConstructorOptions } from 'electron';
+import { APP_NAME } from '@aetheros/shared';
 
 export interface TrayActions {
   openMain: () => void;
@@ -26,7 +27,7 @@ export function buildTrayTemplate(
   const agentBusy = agent.state === 'starting';
   const running = agent.state === 'running' || agent.state === 'starting';
   return [
-    { label: 'Open AetherOS', click: () => actions.openMain() },
+    { label: `Open ${APP_NAME}`, click: () => actions.openMain() },
     {
       label: hotkey.registered
         ? `Quick command bar (${hotkey.label})`
@@ -41,19 +42,19 @@ export function buildTrayTemplate(
       click: () => actions.toggleAgent(),
     },
     {
-      label: 'Start the agent with AetherOS',
+      label: `Start the agent with ${APP_NAME}`,
       type: 'checkbox',
       checked: settings.autoLaunchAgent,
       click: (item) => actions.setAutoLaunchAgent(item.checked),
     },
     {
-      label: 'Start AetherOS when I sign in',
+      label: `Start ${APP_NAME} when I sign in`,
       type: 'checkbox',
       checked: settings.launchAtLogin,
       enabled: state.loginItemSupported,
       click: (item) => actions.setLaunchAtLogin(item.checked),
     },
     { type: 'separator' },
-    { label: 'Quit AetherOS', click: () => actions.quit() },
+    { label: `Quit ${APP_NAME}`, click: () => actions.quit() },
   ];
 }

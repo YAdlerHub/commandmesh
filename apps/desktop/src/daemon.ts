@@ -96,7 +96,7 @@ export class DaemonController {
         await this.supervisor.stop();
         const why = this.supervisor.status().lastExit ?? 'did not answer in time';
         const tail = this.recent.slice(-8).join('\n');
-        throw new Error(`The AetherOS daemon ${why}.${tail ? `\n${tail}` : ''}`);
+        throw new Error(`The Tessera daemon ${why}.${tail ? `\n${tail}` : ''}`);
       }
       await new Promise((r) => setTimeout(r, 100));
     }

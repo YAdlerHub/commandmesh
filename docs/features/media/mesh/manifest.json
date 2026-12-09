@@ -1,51 +1,51 @@
 {
   "slug": "mesh",
   "title": "Mesh control center: pair real nodes, live telemetry, install a tool, run in a Git worktree, cancel, revoke",
-  "generatedAt": "2026-12-09T14:11:36.070Z",
+  "generatedAt": "2026-12-09T19:14:35.360Z",
   "video": {
     "mp4": "demo.mp4",
-    "durationSeconds": 148.1,
-    "mp4Bytes": 2148068
+    "durationSeconds": 150.2,
+    "mp4Bytes": 2072548
   },
   "clips": [
     {
       "file": "clip-01-access.gif",
       "title": "Locked until signed in, honest empty state",
       "startSeconds": 0,
-      "durationSeconds": 14.4,
-      "bytes": 1269513,
+      "durationSeconds": 13.4,
+      "bytes": 826790,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-02-pairing.gif",
       "title": "Pair two real nodes with single-use codes",
-      "startSeconds": 14.4,
-      "durationSeconds": 24.9,
-      "bytes": 2021771,
+      "startSeconds": 13.4,
+      "durationSeconds": 23.8,
+      "bytes": 1965727,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-03-scanner.gif",
       "title": "Environment scanner and a confirmed, real install",
-      "startSeconds": 39.3,
-      "durationSeconds": 26.6,
-      "bytes": 2609846,
+      "startSeconds": 37.2,
+      "durationSeconds": 29.9,
+      "bytes": 2219612,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-04-jobs.gif",
       "title": "Run, isolate in a Git worktree, cancel, refuse",
-      "startSeconds": 65.9,
-      "durationSeconds": 63,
-      "bytes": 4110591,
+      "startSeconds": 67.1,
+      "durationSeconds": 61.6,
+      "bytes": 4240834,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-05-lifecycle.gif",
       "title": "Offline, automatic reconnect, revoke",
-      "startSeconds": 128.8,
-      "durationSeconds": 19.2,
-      "bytes": 1683157,
+      "startSeconds": 128.7,
+      "durationSeconds": 21.5,
+      "bytes": 1577074,
       "settings": "10fps 960px 96 colours"
     }
   ],

@@ -26,15 +26,15 @@ const labels = (s: DesktopState) => buildTrayTemplate(s, actions()).map((i) => i
 describe('tray menu', () => {
   it('offers the core actions with the shortcut shown', () => {
     expect(labels(state())).toEqual([
-      'Open AetherOS',
+      'Open Tessera',
       'Quick command bar (Ctrl+Shift+Space)',
       '---',
       'Local node agent: stopped',
       'Start local node agent',
-      'Start the agent with AetherOS',
-      'Start AetherOS when I sign in',
+      'Start the agent with Tessera',
+      'Start Tessera when I sign in',
       '---',
-      'Quit AetherOS',
+      'Quit Tessera',
     ]);
   });
 

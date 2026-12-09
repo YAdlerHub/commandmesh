@@ -1,57 +1,57 @@
 {
   "slug": "desktop",
-  "title": "AetherOS desktop app",
-  "generatedAt": "2026-12-09T15:26:50.205Z",
+  "title": "Tessera desktop app",
+  "generatedAt": "2026-12-09T19:20:09.291Z",
   "capture": "ffmpeg x11grab of an Xvfb screen (no window manager: no title bar or taskbar)",
   "video": {
     "mp4": "demo.mp4",
-    "durationSeconds": 71.8,
-    "mp4Bytes": 836567
+    "durationSeconds": 80.5,
+    "mp4Bytes": 802663
   },
   "clips": [
     {
-      "file": "clip-01-overview.gif",
+      "file": "clip-01-launch.gif",
       "title": "The desktop app opens with its own local daemon",
       "startSeconds": 0.5,
-      "durationSeconds": 6,
-      "bytes": 261539,
+      "durationSeconds": 10.4,
+      "bytes": 268016,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-02-quick-bar.gif",
       "title": "Ctrl+Shift+Space opens the quick command bar",
-      "startSeconds": 6.5,
-      "durationSeconds": 21,
-      "bytes": 701188,
+      "startSeconds": 10.9,
+      "durationSeconds": 20.8,
+      "bytes": 531180,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-03-agent.gif",
       "title": "Allow a folder and start the local node agent",
-      "startSeconds": 27.4,
-      "durationSeconds": 16,
-      "bytes": 803613,
+      "startSeconds": 31.7,
+      "durationSeconds": 19.3,
+      "bytes": 660649,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-04-run.gif",
       "title": "Run a command on the node from the quick bar",
-      "startSeconds": 43.4,
-      "durationSeconds": 18.4,
-      "bytes": 668237,
+      "startSeconds": 51,
+      "durationSeconds": 18.5,
+      "bytes": 836599,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-05-restart.gif",
       "title": "The window and the agent come back after a restart",
-      "startSeconds": 61.8,
-      "durationSeconds": 10.1,
-      "bytes": 534380,
+      "startSeconds": 69.5,
+      "durationSeconds": 10.9,
+      "bytes": 590393,
       "settings": "10fps 960px 96 colours"
     }
   ],
   "screenshots": [
-    "01-overview.png",
+    "01-home.png",
     "02-desktop-panel.png",
     "03-quick-bar-open.png",
     "04-quick-no-node.png",

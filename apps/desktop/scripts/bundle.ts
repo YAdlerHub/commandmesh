@@ -82,10 +82,10 @@ writeFileSync(
   `${JSON.stringify(
     {
       name: 'aetheros',
-      productName: 'AetherOS',
+      productName: 'Tessera',
       version: process.env['AETHEROS_VERSION'] ?? '0.1.0',
       description: 'Local-first personal AI control plane and distributed execution mesh.',
-      author: 'AetherOS',
+      author: 'Tessera',
       main: 'main.js',
       type: 'module',
     },

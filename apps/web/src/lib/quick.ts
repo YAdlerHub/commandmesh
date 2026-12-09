@@ -1,9 +1,19 @@
-import type { DeviceView } from '@aetheros/shared';
+import type { DeviceView, Tab, WorkspaceState } from '@aetheros/shared';
 import { splitArgs } from './format.ts';
-import type { NavEntry } from './nav.ts';
+import type { KindEntry } from './nav.ts';
 
 export type QuickItem =
-  | { kind: 'open'; id: string; label: string; detail: string; path: string }
+  | { kind: 'open'; id: string; label: string; detail: string; tabKind: string }
+  | { kind: 'tab'; id: string; label: string; detail: string; tab: Tab }
+  | { kind: 'restore'; id: string; label: string; detail: string; tab: Tab }
+  | { kind: 'space'; id: string; label: string; detail: string; spaceId: string }
+  | {
+      kind: 'action';
+      id: string;
+      label: string;
+      detail: string;
+      action: 'new-space' | 'toggle-sidebar' | 'open-archive' | 'clear-today';
+    }
   | {
       kind: 'run';
       id: string;
@@ -21,6 +31,16 @@ export interface QuickResult {
   notice: string | null;
 }
 
+export interface QuickContext {
+  kinds: readonly KindEntry[];
+  devices: readonly DeviceView[];
+  /**
+   * Present inside the shell (open tabs, Spaces, archive); absent in the small quick-bar window,
+   * which can only open a view or run a command.
+   */
+  workspace?: { state: WorkspaceState; spaceId: string };
+}
+
 /** `> node --version` or `run node --version` means "run this on a node"; anything else filters views. */
 const RUN_PREFIX = /^(?:>\s*|run\s+)/i;
 
@@ -28,15 +48,30 @@ export function isRunQuery(query: string): boolean {
   return RUN_PREFIX.test(query.trim());
 }
 
+const MAX_ITEMS = 14;
+
+/** Prefix matches first, then other matches; stable inside each group. */
+function rank<T extends { label: string; detail: string }>(items: T[], needle: string): T[] {
+  if (needle === '') return items;
+  const starts: T[] = [];
+  const contains: T[] = [];
+  for (const item of items) {
+    const label = item.label.toLowerCase();
+    if (label.startsWith(needle) || label.split(/\s+/).some((w) => w.startsWith(needle))) {
+      starts.push(item);
+    } else if (label.includes(needle) || item.detail.toLowerCase().includes(needle)) {
+      contains.push(item);
+    }
+  }
+  return [...starts, ...contains];
+}
+
 /**
  * Turns what was typed into the actions that can really be performed right now. Only views that
  * are available are offered, and a command is offered only for nodes that are online and have an
  * allowed folder to run it in, so every listed action works when chosen.
  */
-export function buildQuickItems(
-  query: string,
-  context: { nav: readonly NavEntry[]; devices: readonly DeviceView[] },
-): QuickResult {
+export function buildQuickItems(query: string, context: QuickContext): QuickResult {
   const typed = query.trim();
 
   if (isRunQuery(typed)) {
@@ -76,22 +111,95 @@ export function buildQuickItems(
   }
 
   const needle = typed.toLowerCase();
-  const items = context.nav
-    .filter((e) => e.available && (needle === '' || e.label.toLowerCase().includes(needle)))
-    .map((e): QuickItem => ({
+  const candidates: QuickItem[] = [];
+  const ws = context.workspace;
+
+  if (ws) {
+    const { state, spaceId } = ws;
+    for (const tab of state.tabs) {
+      const here = tab.tier === 'favorite' || tab.spaceId === spaceId;
+      if (!here || tab.tier === 'archived') continue;
+      candidates.push({
+        kind: 'tab',
+        id: `tab:${tab.id}`,
+        label: `Switch to ${tab.title}`,
+        detail: tab.tier === 'favorite' ? 'Favorite' : tab.tier === 'pinned' ? 'Pinned' : 'Today',
+        tab,
+      });
+    }
+  }
+
+  for (const entry of context.kinds) {
+    if (!entry.available) continue;
+    candidates.push({
       kind: 'open',
-      id: `open:${e.id}`,
-      label: `Open ${e.label}`,
-      detail: e.summary,
-      path: e.path,
-    }));
+      id: `open:${entry.id}`,
+      label: `Open ${entry.label}`,
+      detail: entry.summary,
+      tabKind: entry.id,
+    });
+  }
+
+  if (ws) {
+    const { state, spaceId } = ws;
+    for (const space of state.spaces) {
+      if (space.id === spaceId) continue;
+      candidates.push({
+        kind: 'space',
+        id: `space:${space.id}`,
+        label: `Go to Space ${space.name}`,
+        detail: 'Switch Space',
+        spaceId: space.id,
+      });
+    }
+    candidates.push(
+      {
+        kind: 'action',
+        id: 'action:new-space',
+        label: 'New Space',
+        detail: 'Create a project Space',
+        action: 'new-space',
+      },
+      {
+        kind: 'action',
+        id: 'action:toggle-sidebar',
+        label: 'Toggle sidebar',
+        detail: 'Show or hide the sidebar',
+        action: 'toggle-sidebar',
+      },
+      {
+        kind: 'action',
+        id: 'action:open-archive',
+        label: 'Show archive',
+        detail: 'Closed and expired tabs',
+        action: 'open-archive',
+      },
+      {
+        kind: 'action',
+        id: 'action:clear-today',
+        label: 'Archive all Today tabs',
+        detail: 'Clear this Space’s Today list',
+        action: 'clear-today',
+      },
+    );
+    // Archived tabs are only worth listing once you search for something.
+    if (needle !== '') {
+      for (const tab of state.tabs) {
+        if (tab.tier !== 'archived' || tab.spaceId !== spaceId) continue;
+        candidates.push({
+          kind: 'restore',
+          id: `restore:${tab.id}`,
+          label: `Restore ${tab.title}`,
+          detail: 'From the archive',
+          tab,
+        });
+      }
+    }
+  }
+
+  const items = rank(candidates, needle).slice(0, MAX_ITEMS);
   return {
     items,
     notice: items.length === 0 ? `Nothing matches “${typed}”.` : null,
   };
-}
-
-/** Where the main window should go after a command was sent: the node's page in the Mesh view. */
-export function meshPathFor(device: DeviceView): string {
-  return `/mesh?node=${encodeURIComponent(device.id)}`;
 }

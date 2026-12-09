@@ -18,8 +18,8 @@ where its window was, and can run a node agent for the computer it is installed 
 - **Local node agent.** Start/Stop from the Desktop panel. The app pairs the agent with itself, so
   this computer appears in **Mesh** under its hostname with its real hardware. **Allowed folders**
   are chosen with the system folder chooser; with none, the agent refuses every job.
-- **Two separate opt-ins, both off by default.** _Start the agent whenever AetherOS starts_ and
-  _Start AetherOS when I sign in_ (minimised to the tray; offered only by the installed Windows or
+- **Two separate opt-ins, both off by default.** _Start the agent whenever Tessera starts_ and
+  _Start Tessera when I sign in_ (minimised to the tray; offered only by the installed Windows or
   macOS app, otherwise shown disabled with the reason).
 - **Window memory.** Size, position, maximised and full-screen state are restored on the next
   launch. A saved position is validated against the displays that exist now; if its monitor is gone
@@ -28,7 +28,7 @@ where its window was, and can run a node agent for the computer it is installed 
   window hides it to the tray on Windows and macOS. Where there is no tray to return to (Linux, or
   a desktop that refused to create one) closing the window quits, so nothing keeps running unseen.
 - **One instance.** Starting the app again focuses the running one.
-- **Installers.** `electron-builder` produces an NSIS `AetherOS-Setup-<version>.exe` (per user,
+- **Installers.** `electron-builder` produces an NSIS `Tessera-Setup-<version>.exe` (per user,
   choose the folder, shortcuts) and an MSI. They are **unsigned**, so SmartScreen will warn.
 
 ## Architecture
@@ -66,12 +66,13 @@ pnpm install && pnpm build
 pnpm --filter @aetheros/desktop run start     # development window (needs a display)
 ```
 
-1. The window opens on **Overview**; scroll to **Desktop app**.
+1. The window opens on your Space. Click the Settings button (bottom of the sidebar) and find the
+   **Desktop app** section: the desktop options live in the Settings tab.
 2. **Add folder...**, choose a project folder, then **Start agent**: this computer appears in
-   **Mesh**.
+   the **Mesh** tab.
 3. Press **Ctrl+Shift+Space**, type `> node --version`, press Enter, then **Show in Mesh**.
 4. Move or resize the window, quit, start it again: same place, and the agent starts by itself if
-   you ticked _Start the agent whenever AetherOS starts_.
+   you ticked _Start the agent whenever Tessera starts_.
 
 ## Proof
 
@@ -80,15 +81,15 @@ and a real node agent) on an Xvfb screen, captured with ffmpeg `x11grab`. The sh
 **real key press injected through the X server**. The recording is discarded if any assertion
 fails or any app window logs a console error.
 
-**1. The app opens with its own daemon** (6 s)
+**1. The app opens with its own daemon** (11 s)
 
-![The app opens with its own local daemon](media/desktop/clip-01-overview.gif)
+![The app opens with its own local daemon](media/desktop/clip-01-launch.gif)
 
 **2. Ctrl+Shift+Space opens the quick bar, with honest empty states** (21 s)
 
 ![Quick command bar](media/desktop/clip-02-quick-bar.gif)
 
-**3. Allow a folder and start the local node agent** (16 s)
+**3. Allow a folder and start the local node agent** (19 s)
 
 ![Allow a folder and start the agent](media/desktop/clip-03-agent.gif)
 
@@ -96,19 +97,19 @@ fails or any app window logs a console error.
 
 ![Run a command from the quick bar](media/desktop/clip-04-run.gif)
 
-**5. The window and the agent come back after a restart** (10 s)
+**5. The window and the agent come back after a restart** (11 s)
 
 ![Restart restores window and agent](media/desktop/clip-05-restart.gif)
 
-[Full recording, all five chapters in one MP4 (72 s)](media/desktop/demo.mp4)
+[Full recording, all five chapters in one MP4 (81 s)](media/desktop/demo.mp4)
 
 | Screenshot                                                     | What it shows                             |
 | -------------------------------------------------------------- | ----------------------------------------- |
-| [01-overview.png](media/desktop/01-overview.png)               | Desktop app opens on Overview             |
+| [01-home.png](media/desktop/01-home.png)                       | Desktop app opens on your Space           |
 | [02-desktop-panel.png](media/desktop/02-desktop-panel.png)     | Desktop panel: shortcut, agent, folders   |
 | [03-quick-bar-open.png](media/desktop/03-quick-bar-open.png)   | Quick bar after the real key press        |
 | [04-quick-no-node.png](media/desktop/04-quick-no-node.png)     | "No node is online": nothing is pretended |
-| [05-mesh-empty.png](media/desktop/05-mesh-empty.png)           | Enter opened Mesh; nothing is paired yet  |
+| [05-mesh-empty.png](media/desktop/05-mesh-empty.png)           | Enter opened a Mesh tab; nothing paired   |
 | [06-agent-running.png](media/desktop/06-agent-running.png)     | Agent running, folder allowed             |
 | [07-mesh-local-node.png](media/desktop/07-mesh-local-node.png) | This computer as a node, real hardware    |
 | [08-quick-run.png](media/desktop/08-quick-run.png)             | Command offered for the node and folder   |

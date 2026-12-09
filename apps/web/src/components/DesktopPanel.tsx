@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopState } from '@aetheros/shared';
+import { APP_NAME, type DesktopBridge, type DesktopState } from '@aetheros/shared';
 import { useState } from 'react';
 import { errorMessage } from '../lib/api.ts';
 import { useDesktopState } from '../lib/desktop.ts';
@@ -100,7 +100,7 @@ function DesktopSettings({ bridge, state }: { bridge: DesktopBridge; state: Desk
             onChange={(e) => setSetting({ autoLaunchAgent: e.target.checked })}
           />
           <span>
-            Start the agent whenever AetherOS starts
+            Start the agent whenever {APP_NAME} starts
             <span className="block text-muted">
               Off by default: nothing runs code until you say so.
             </span>
@@ -173,7 +173,7 @@ function DesktopSettings({ bridge, state }: { bridge: DesktopBridge; state: Desk
             onChange={(e) => setSetting({ launchAtLogin: e.target.checked })}
           />
           <span>
-            Start AetherOS when I sign in
+            Start {APP_NAME} when I sign in
             <span className="block text-muted">
               {state.loginItemSupported
                 ? 'Starts minimised to the tray.'

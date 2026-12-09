@@ -55,6 +55,19 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 2,
+    name: 'workspace',
+    // One row: the whole layout (Spaces, tabs, tiers) as validated JSON plus a revision counter.
+    sql: `
+      CREATE TABLE workspace_state (
+        id         INTEGER PRIMARY KEY CHECK (id = 1),
+        revision   INTEGER NOT NULL,
+        state_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 export function openDb(file: string): Db {

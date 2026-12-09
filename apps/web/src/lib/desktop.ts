@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 
 declare global {
   interface Window {
-    /** Present only inside the AetherOS desktop app (exposed by its preload script). */
+    /** Present only inside the desktop app (exposed by its preload script). */
     aetherosDesktop?: DesktopBridge;
   }
 }

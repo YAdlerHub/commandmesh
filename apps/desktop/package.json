@@ -2,7 +2,7 @@
   "name": "@aetheros/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "AetherOS desktop shell: tray, quick command bar, window state, local node agent supervision.",
+  "description": "Tessera desktop shell: tray, quick command bar, window state, local node agent supervision.",
   "type": "module",
   "main": "./app/main.js",
   "scripts": {

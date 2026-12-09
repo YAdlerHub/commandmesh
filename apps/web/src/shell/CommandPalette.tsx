@@ -1,0 +1,112 @@
+import { useMemo, useRef, useState } from 'react';
+import { PaletteBox } from '../components/PaletteBox.tsx';
+import { errorMessage } from '../lib/api.ts';
+import { useMesh } from '../lib/mesh/useMesh.ts';
+import { buildQuickItems, type QuickItem } from '../lib/quick.ts';
+import { runOnNode } from '../lib/runOnNode.ts';
+import { displayKeys } from './keymap.ts';
+import { ModalDialog } from './ModalDialog.tsx';
+import { NEW_SPACE, useShell } from './ShellContext.tsx';
+import { useActions } from './useActions.ts';
+import { useCurrent } from './useCurrent.ts';
+import { useWorkspace } from './WorkspaceProvider.tsx';
+
+/** The in-app command bar: find a tab, open a view, switch Space, or run a command on a node. */
+export function CommandPalette({ onClose }: { onClose: () => void }) {
+  const { state, dispatch } = useWorkspace();
+  const { kinds, toggleSidebar, editSpace, openArchive } = useShell();
+  const { space } = useCurrent();
+  const actions = useActions();
+  const { state: mesh } = useMesh();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const spaceId = space?.id ?? state.spaces[0]?.id ?? '';
+
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const { items, notice } = useMemo(
+    () => buildQuickItems(query, { kinds, devices: mesh.devices, workspace: { state, spaceId } }),
+    [query, kinds, mesh.devices, state, spaceId],
+  );
+
+  const choose = async (item: QuickItem): Promise<void> => {
+    if (busy) return;
+    switch (item.kind) {
+      case 'tab':
+        onClose();
+        actions.goToTab(item.tab, spaceId);
+        return;
+      case 'open':
+        onClose();
+        actions.openKind(item.tabKind);
+        return;
+      case 'restore':
+        onClose();
+        await actions.restore(item.tab);
+        return;
+      case 'space':
+        onClose();
+        actions.goToSpace(item.spaceId);
+        return;
+      case 'action':
+        onClose();
+        if (item.action === 'new-space') editSpace(NEW_SPACE);
+        else if (item.action === 'toggle-sidebar') toggleSidebar();
+        else if (item.action === 'open-archive') openArchive();
+        else void dispatch({ type: 'archive.clear', spaceId });
+        return;
+      case 'run':
+        setBusy(true);
+        setError(null);
+        try {
+          await runOnNode(item);
+          onClose();
+          actions.openKind('mesh', { params: { node: item.device.id } });
+        } catch (e) {
+          setError(errorMessage(e));
+        } finally {
+          setBusy(false);
+        }
+    }
+  };
+
+  return (
+    <ModalDialog
+      label="Command bar"
+      onClose={onClose}
+      className="mt-[14vh] w-[40rem] max-w-[92vw]"
+      testId="command-palette"
+    >
+      <div className="flex max-h-[70vh] min-h-48 flex-col">
+        <PaletteBox
+          testIdPrefix="palette"
+          label="Command bar"
+          placeholder="Search tabs, open a view, or type > to run a command on a node"
+          query={query}
+          onQuery={(q) => {
+            setQuery(q);
+            setError(null);
+          }}
+          items={items}
+          notice={notice}
+          onChoose={(item) => void choose(item)}
+          onEscape={onClose}
+          inputRef={inputRef}
+          footer={
+            error ? (
+              <span role="alert" className="text-danger" data-testid="palette-error">
+                {error}
+              </span>
+            ) : (
+              <span className="text-muted">
+                ↑↓ choose · Enter confirm · Esc close · {displayKeys('Mod+K')} opens this ·{' '}
+                <code className="font-mono">&gt;</code> runs a command
+              </span>
+            )
+          }
+        />
+      </div>
+    </ModalDialog>
+  );
+}

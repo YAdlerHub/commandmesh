@@ -3,7 +3,7 @@ import { app } from 'electron';
 import type { DesktopApp } from './app.js';
 
 /**
- * Release smoke test (`AetherOS.exe --smoke-test`): proves a freshly built installer's app can start
+ * Release smoke test (`Tessera.exe --smoke-test`): proves a freshly built installer's app can start
  * its daemon, load the UI in a window and reach the preload bridge, then exits 0. Prints one line
  * the workflow greps for. Runs against a throwaway data folder.
  */

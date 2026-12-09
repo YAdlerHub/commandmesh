@@ -54,7 +54,7 @@ jobs:
       - name: List what was built
         run: |
           Get-ChildItem apps/desktop/dist-installer -File | Select-Object Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}} | Format-Table -AutoSize
-          foreach ($pattern in 'AetherOS-Setup-*.exe', 'AetherOS-*.msi') {
+          foreach ($pattern in 'Tessera-Setup-*.exe', 'Tessera-*.msi') {
             if (-not (Get-ChildItem apps/desktop/dist-installer -Filter $pattern)) {
               Write-Output "::error::No installer matching $pattern was produced."
               exit 1
@@ -63,12 +63,12 @@ jobs:
 
       - name: Install the NSIS installer silently and launch the installed app
         run: |
-          $installer = (Get-ChildItem apps/desktop/dist-installer -Filter 'AetherOS-Setup-*.exe').FullName
-          $target = Join-Path $env:RUNNER_TEMP 'AetherOS-nsis'
+          $installer = (Get-ChildItem apps/desktop/dist-installer -Filter 'Tessera-Setup-*.exe').FullName
+          $target = Join-Path $env:RUNNER_TEMP 'Tessera-nsis'
           $install = Start-Process -FilePath $installer -ArgumentList '/S', "/D=$target" -Wait -PassThru
           if ($install.ExitCode -ne 0) { Write-Output "::error::The installer exited with $($install.ExitCode)"; exit 1 }
-          $exe = Join-Path $target 'AetherOS.exe'
-          if (-not (Test-Path $exe)) { Write-Output "::error::AetherOS.exe is missing from $target"; Get-ChildItem $target | Out-String | Write-Output; exit 1 }
+          $exe = Join-Path $target 'Tessera.exe'
+          if (-not (Test-Path $exe)) { Write-Output "::error::Tessera.exe is missing from $target"; Get-ChildItem $target | Out-String | Write-Output; exit 1 }
           Write-Output "Installed: $exe"
 
           $report = Join-Path $env:RUNNER_TEMP 'smoke-nsis.txt'
@@ -84,7 +84,7 @@ jobs:
 
       - name: Install the MSI silently and check it put the app on disk
         run: |
-          $msi = (Get-ChildItem apps/desktop/dist-installer -Filter 'AetherOS-*.msi').FullName
+          $msi = (Get-ChildItem apps/desktop/dist-installer -Filter 'Tessera-*.msi').FullName
           $log = Join-Path $env:RUNNER_TEMP 'msi-install.log'
           $install = Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$msi`"", '/qn', '/l*v', "`"$log`"" -Wait -PassThru
           if ($install.ExitCode -ne 0) {
@@ -92,8 +92,8 @@ jobs:
             Write-Output "::error::msiexec exited with $($install.ExitCode)"
             exit 1
           }
-          $found = Get-ChildItem -Path $env:LOCALAPPDATA, $env:ProgramFiles, ${env:ProgramFiles(x86)} -Filter 'AetherOS.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $found) { Write-Output '::error::The MSI installed, but AetherOS.exe is nowhere to be found.'; exit 1 }
+          $found = Get-ChildItem -Path $env:LOCALAPPDATA, $env:ProgramFiles, ${env:ProgramFiles(x86)} -Filter 'Tessera.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $found) { Write-Output '::error::The MSI installed, but Tessera.exe is nowhere to be found.'; exit 1 }
           Write-Output "MSI installed: $($found.FullName)"
 
       - name: Upload installers
@@ -101,8 +101,8 @@ jobs:
         with:
           name: aetheros-windows-installers
           path: |
-            apps/desktop/dist-installer/AetherOS-Setup-*.exe
-            apps/desktop/dist-installer/AetherOS-*.msi
+            apps/desktop/dist-installer/Tessera-Setup-*.exe
+            apps/desktop/dist-installer/Tessera-*.msi
           if-no-files-found: error
 
   draft-release:
@@ -122,4 +122,4 @@ jobs:
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" installers/* --repo "$GITHUB_REPOSITORY" --draft --title "AetherOS $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" installers/* --repo "$GITHUB_REPOSITORY" --draft --title "Tessera $GITHUB_REF_NAME" --generate-notes

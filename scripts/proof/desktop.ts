@@ -16,7 +16,7 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   cleanup,
   getMainBounds,
@@ -35,6 +35,11 @@ import { installOverlay, setCaption } from './lib/overlay.ts';
 
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SCREEN = { width: 1280, height: 800 };
+/** A tab's address: /s/<space>/t/<tab>. */
+const TAB_URL = /\/s\/[0-9a-f-]{36}\/t\/[0-9a-f-]{36}$/;
+/** The link of a tab row in the sidebar, by its title. */
+const tabLink = (page: Page, title: string) =>
+  page.getByTestId('tab-row').getByRole('link', { name: title, exact: true });
 
 // No display (a plain terminal): run this same script under a virtual one.
 if (!process.env['DISPLAY']) {
@@ -151,12 +156,14 @@ async function main(): Promise<void> {
     startedAt = Date.now();
 
     /* ── 1 · The app opens its own daemon and shows its real state ── */
-    chapter('overview', 'The desktop app opens with its own local daemon');
-    await setCaption(main, 'AetherOS desktop: it starts its own local daemon, no browser needed');
+    chapter('launch', 'The desktop app opens with its own local daemon');
+    await setCaption(main, 'Tessera desktop: it starts its own local daemon, no browser needed');
     await pause(main, 2200);
-    shot('01-overview');
+    shot('01-home');
+    await humanClick(main, main.getByTestId('open-settings'));
+    await expect(main.getByTestId('desktop-panel')).toBeVisible();
     await humanScrollTo(main, main.getByTestId('desktop-panel'));
-    await setCaption(main, 'Desktop settings: shortcut, local node agent, allowed folders');
+    await setCaption(main, 'Settings tab: shortcut, local node agent, allowed folders');
     await expect(main.getByTestId('hotkey-status')).toContainText('Ctrl+Shift+Space');
     await expect(main.getByTestId('roots-empty')).toBeVisible();
     await pause(main, 2200);
@@ -182,17 +189,17 @@ async function main(): Promise<void> {
     await pause(main, 900);
     await humanKey(quick, 'Enter');
     await expect.poll(() => quickVisible(run as RunningApp)).toBe(false);
-    await expect(main).toHaveURL(/\/mesh$/);
-    await setCaption(main, 'Enter opens the Mesh view in the main window; nothing is paired yet');
+    await expect(main).toHaveURL(TAB_URL);
+    await setCaption(main, 'Enter opens Mesh as a tab in the main window; nothing is paired yet');
     await expect(main.getByTestId('mesh-empty')).toBeVisible();
     await pause(main, 2200);
     shot('05-mesh-empty');
 
     /* ── 3 · Allow a folder, start the local node agent, see it in Mesh ── */
     chapter('agent', 'Allow a folder and start the local node agent');
-    await setCaption(main, 'Next: on Overview, allow a folder and start the local agent');
+    await setCaption(main, 'Next: in Settings, allow a folder and start the local agent');
     await pause(main, 1200);
-    await humanClick(main, main.getByTestId('nav-overview'));
+    await humanClick(main, main.getByTestId('open-settings'));
     await humanScrollTo(main, main.getByTestId('desktop-panel'));
     await setCaption(main, 'Allowed folders: the agent may only run work inside these');
     await humanClick(main, main.getByTestId('add-root'));
@@ -207,7 +214,7 @@ async function main(): Promise<void> {
     await expect(main.getByTestId('agent-status')).toContainText('running', { timeout: 40_000 });
     await pause(main, 1500);
     shot('06-agent-running');
-    await humanClick(main, main.getByTestId('nav-mesh'));
+    await humanClick(main, tabLink(main, 'Mesh'));
     await expect(main.getByTestId('device-detail')).toContainText('Online', { timeout: 20_000 });
     await expect(main.getByTestId('telemetry-live')).toBeVisible({ timeout: 20_000 });
     await setCaption(main, `${host} is now a node in the mesh, with its real hardware and tools`);
@@ -236,7 +243,7 @@ async function main(): Promise<void> {
     await expect(quick.getByTestId('quick-outcome')).toContainText('Sent to');
     await pause(main, 1000);
     await humanClick(quick, quick.getByRole('button', { name: 'Show in Mesh' }));
-    await expect(main).toHaveURL(/\/mesh\?node=/);
+    await expect(main).toHaveURL(TAB_URL);
     await expect(main.getByLabel('Job output')).toContainText('proof-42', { timeout: 25_000 });
     await expect(main.getByTestId('job-log').getByText('succeeded')).toBeVisible();
     // The assertion above passes for an off-screen element, so scroll it into view for the camera.
@@ -266,6 +273,7 @@ async function main(): Promise<void> {
     await expect(main.getByTestId('daemon-status')).toContainText('Daemon online');
     expect(await getMainBounds(run)).toEqual(wanted);
     await setCaption(main, 'Relaunched: same size and place; the agent started by itself');
+    await humanClick(main, main.getByTestId('open-settings'));
     await humanScrollTo(main, main.getByTestId('desktop-panel'));
     await expect(main.getByTestId('agent-status')).toContainText('running', { timeout: 40_000 });
     await expect(main.getByTestId('roots-list')).toContainText(project);
@@ -317,7 +325,7 @@ async function main(): Promise<void> {
     `${JSON.stringify(
       {
         slug: 'desktop',
-        title: 'AetherOS desktop app',
+        title: 'Tessera desktop app',
         generatedAt: new Date().toISOString(),
         capture: 'ffmpeg x11grab of an Xvfb screen (no window manager: no title bar or taskbar)',
         video: {

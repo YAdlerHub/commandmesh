@@ -1,0 +1,53 @@
+import { type Page } from '@playwright/test';
+import {
+  WorkspaceSnapshotSchema,
+  type WorkspaceCommandInput,
+  type WorkspaceSnapshot,
+} from '@aetheros/shared';
+import { ownerApi } from './agent.ts';
+import { E2E_OWNER_TOKEN } from './constants.ts';
+
+const WORKSPACE = '/api/v1/workspace';
+
+export async function workspace(): Promise<WorkspaceSnapshot> {
+  const { body } = await ownerApi<unknown>(WORKSPACE);
+  return WorkspaceSnapshotSchema.parse(body);
+}
+
+export async function send(...commands: WorkspaceCommandInput[]): Promise<WorkspaceSnapshot> {
+  const { status, body } = await ownerApi<unknown>(`${WORKSPACE}/commands`, {
+    method: 'POST',
+    body: { commands },
+  });
+  if (status !== 200)
+    throw new Error(`workspace command failed: ${status} ${JSON.stringify(body)}`);
+  return WorkspaceSnapshotSchema.parse(body);
+}
+
+/**
+ * Puts the shared daemon's workspace back to one empty Space. The daemon (and so the workspace) is
+ * shared by every spec, so each test that cares starts from this.
+ */
+export async function resetWorkspace(): Promise<{ spaceId: string }> {
+  const { state } = await workspace();
+  const [keep, ...rest] = state.spaces;
+  if (!keep) throw new Error('the daemon has no Space');
+  const clearing: WorkspaceCommandInput[] = [
+    ...state.tabs.map((t) => ({ type: 'tab.delete' as const, id: t.id })),
+    ...rest.map((s) => ({ type: 'space.delete' as const, id: s.id })),
+    { type: 'space.update', id: keep.id, name: 'Home', icon: 'home', accent: 'cobalt' },
+    { type: 'settings.update', archiveAfterHours: 12 },
+  ];
+  await send(...clearing);
+  return { spaceId: keep.id };
+}
+
+/** Signs the browser in (the daemon sets the session cookie) and lands on a path. */
+export async function signIn(page: Page, path = '/'): Promise<void> {
+  await page.goto(`${path}?token=${E2E_OWNER_TOKEN}`);
+}
+
+let counter = 0;
+/** A valid, unique UUID for commands the tests send directly. */
+export const uuid = (): string =>
+  `00000000-0000-4000-8000-${(Date.now() % 1e9).toString(16).padStart(9, '0')}${(counter++).toString(16).padStart(3, '0')}`;

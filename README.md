@@ -1,15 +1,19 @@
-# AetherOS / CommandMesh
+# Tessera (AetherOS / CommandMesh)
 
 A local-first, cross-device **personal AI control plane and distributed execution mesh**: one
 platform for your AI CLIs, model subscriptions, computers and phone.
 
-> **Status: P2.** The shell, the daemon, the mesh protocol, the node agent, the **Mesh** view
+> **Status: P2 + new shell.** The Arc-style **Tessera shell** (Spaces, Favorites / Pinned / Today /
+> Archive tabs, command bar), the daemon, the mesh protocol, the node agent, the **Mesh** view
 > (view 5 of 6) and the **Electron desktop app** (tray, `Ctrl+Shift+Space` quick command bar,
-> window memory, local agent) work end to end and are verified on Linux. Windows CI builds the
+> window memory, local agent) work end to end and are verified on Linux. Tessera is a provisional
+> name (no trademark search yet); internal identifiers still say `aetheros`. Windows CI builds the
 > installers, installs them silently and smoke-launches the installed app; trying it on a real PC
 > (tray icon, shortcut) is still the final check. The other
 > five views are not built yet, and the app says so instead of faking them. Live progress:
 > [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+![Tessera shell: Spaces, command bar, Favorites and Pinned tabs](docs/features/media/shell/clip-03-tabs.gif)
 
 ![Pairing a real node and watching live telemetry](docs/features/media/mesh/clip-02-pairing.gif)
 
@@ -17,7 +21,7 @@ platform for your AI CLIs, model subscriptions, computers and phone.
 
 More: [Desktop app feature doc and full recording](docs/features/desktop.md) ·
 [Mesh feature doc and full recording](docs/features/mesh.md) ·
-[App shell](docs/features/shell.md)
+[Tessera shell](docs/features/shell.md) · [Research and decision record](docs/decisions/0001-ui-direction.md)
 
 ## Quick start
 

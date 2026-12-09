@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   APP_DIR,
   cleanup,
@@ -21,6 +21,15 @@ import {
 
 test.describe.configure({ mode: 'serial' });
 
+/** Where a Mesh tab's address ends up: /s/<space>/t/<tab>. */
+const TAB_URL = /\/s\/[0-9a-f-]{36}\/t\/[0-9a-f-]{36}$/;
+
+/** The desktop options live in the Settings tab. */
+async function openSettings(window: Page): Promise<void> {
+  await window.getByTestId('open-settings').click();
+  await expect(window.getByTestId('desktop-panel')).toBeVisible();
+}
+
 let run: RunningApp | undefined;
 test.afterEach(async () => {
   if (run) {
@@ -33,15 +42,15 @@ test.afterEach(async () => {
 test('starts its own daemon, shows the UI and reports the real desktop state', async () => {
   run = await launchApp();
   const main = await mainWindow(run);
-  await expect(main).toHaveTitle('AetherOS');
+  await expect(main).toHaveTitle(/Tessera/);
   await expect(main.getByTestId('daemon-status')).toContainText('Daemon online');
 
   // The daemon is a real local server: the same API a browser tab would use answers.
   const health = await fetch(`http://127.0.0.1:${run.port}/api/v1/health`);
   expect(health.status).toBe(200);
 
+  await openSettings(main);
   const panel = main.getByTestId('desktop-panel');
-  await expect(panel).toBeVisible();
   await expect(main.getByTestId('hotkey-status')).toContainText('Ctrl+Shift+Space');
   await expect(main.getByTestId('hotkey-status')).toContainText('Opens the quick command bar');
   await expect(main.getByTestId('agent-status')).toContainText('stopped');
@@ -65,12 +74,13 @@ test('the real Ctrl+Shift+Space opens the quick bar; Enter opens a view; Esc clo
   await expect.poll(() => quickVisible(run as RunningApp), { timeout: 10_000 }).toBe(true);
   const input = quick.getByTestId('quick-input');
   await expect(input).toBeFocused();
-  await expect(quick.getByTestId('quick-item')).toHaveCount(1);
+  // Mesh and Settings are the two built views.
+  await expect(quick.getByTestId('quick-item')).toHaveCount(2);
 
   await input.pressSequentially('mes', { delay: 60 });
   await input.press('Enter');
   await expect.poll(() => quickVisible(run as RunningApp)).toBe(false);
-  await expect(main).toHaveURL(/\/mesh$/);
+  await expect(main).toHaveURL(TAB_URL);
   await expect(main.getByRole('heading', { level: 1, name: 'Mesh' })).toBeVisible();
 
   // The same shortcut toggles it, and Escape closes it without doing anything.
@@ -83,7 +93,7 @@ test('the real Ctrl+Shift+Space opens the quick bar; Enter opens a view; Esc clo
   await expect(input).toBeFocused();
   await input.press('Escape');
   await expect.poll(() => quickVisible(run as RunningApp)).toBe(false);
-  await expect(main).toHaveURL(/\/mesh$/);
+  await expect(main).toHaveURL(TAB_URL);
 
   // Re-opened, it starts from a clean input.
   await input.fill('leftover');
@@ -95,6 +105,8 @@ test('the real Ctrl+Shift+Space opens the quick bar; Enter opens a view; Esc clo
 test('starts and stops the local node agent, which really appears in the Mesh view', async () => {
   run = await launchApp();
   const main = await mainWindow(run);
+  await expect(main.getByTestId('daemon-status')).toContainText('Daemon online');
+  await openSettings(main);
   const toggle = main.getByTestId('agent-toggle');
   await expect(toggle).toHaveText('Start agent');
   await toggle.click();
@@ -106,6 +118,7 @@ test('starts and stops the local node agent, which really appears in the Mesh vi
   await expect(main.getByTestId('device-detail')).toContainText('Online', { timeout: 20_000 });
 
   await main.goto(url(main, '/'));
+  await openSettings(main);
   await main.getByTestId('agent-toggle').click();
   await expect(main.getByTestId('agent-status')).toContainText('stopped', { timeout: 20_000 });
   await main.goto(url(main, '/mesh'));
@@ -123,6 +136,8 @@ test('allowed folders: add through the folder dialog, run a command there from t
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [picked] });
   }, folder);
 
+  await expect(main.getByTestId('daemon-status')).toContainText('Daemon online');
+  await openSettings(main);
   await main.getByTestId('add-root').click();
   await expect(main.getByTestId('roots-list')).toContainText(folder);
   expect(JSON.parse(readFileSync(join(run.userData, 'settings.json'), 'utf8'))).toMatchObject({
@@ -146,12 +161,13 @@ test('allowed folders: add through the folder dialog, run a command there from t
   await expect(quick.getByTestId('quick-outcome')).toContainText('Sent to');
 
   await quick.getByRole('button', { name: 'Show in Mesh' }).click();
-  await expect(main).toHaveURL(/\/mesh\?node=/);
+  await expect(main).toHaveURL(TAB_URL);
   await expect(main.getByLabel('Job output')).toContainText('desk-42', { timeout: 25_000 });
   await expect(main.getByTestId('job-log').getByText('succeeded')).toBeVisible();
 
   // Removing the folder shrinks the node's allowlist: it now has nowhere to run work.
   await main.goto(url(main, '/'));
+  await openSettings(main);
   await main.getByRole('button', { name: `Remove ${folder}` }).click();
   await expect(main.getByTestId('roots-empty')).toBeVisible();
   await pressQuickBarShortcut();
@@ -187,6 +203,8 @@ test('remembers the window size and position across restarts', async () => {
 test('auto-launch toggle: the agent starts by itself on the next launch, and stops doing so when turned off', async () => {
   run = await launchApp();
   const main = await mainWindow(run);
+  await expect(main.getByTestId('daemon-status')).toContainText('Daemon online');
+  await openSettings(main);
   await main.getByTestId('autolaunch-agent').check();
   await expect(main.getByTestId('autolaunch-agent')).toBeChecked();
   await expect
@@ -202,6 +220,8 @@ test('auto-launch toggle: the agent starts by itself on the next launch, and sto
   await run.app.close();
   run = await launchApp({ userData });
   const second = await mainWindow(run);
+  await expect(second.getByTestId('daemon-status')).toContainText('Daemon online');
+  await openSettings(second);
   // Nobody clicked Start: the setting did it.
   await expect(second.getByTestId('agent-status')).toContainText(/starting|running/, {
     timeout: 40_000,
@@ -213,6 +233,8 @@ test('auto-launch toggle: the agent starts by itself on the next launch, and sto
   await run.app.close();
   run = await launchApp({ userData });
   const third = await mainWindow(run);
+  await expect(third.getByTestId('daemon-status')).toContainText('Daemon online');
+  await openSettings(third);
   await expect(third.getByTestId('autolaunch-agent')).not.toBeChecked();
   await expect(third.getByTestId('agent-status')).toContainText('stopped');
 });

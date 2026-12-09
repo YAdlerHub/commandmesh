@@ -1,13 +1,11 @@
 import { MESH_API, type DeviceView } from '@aetheros/shared';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
-import { Panel } from '../../components/Panel.tsx';
-import { Badge, Button, Dot, inputClass } from '../../components/ui.tsx';
+import { useCallback, useMemo, useState } from 'react';
+import { Badge, Button, Dot } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import { formatRelative } from '../../lib/format.ts';
 import { useMesh } from '../../lib/mesh/useMesh.ts';
-import { useAuth } from '../../lib/useAuth.ts';
 import { useNow } from '../../lib/useNow.ts';
+import type { TabViewProps } from '../registry.ts';
 import { DeviceList } from './DeviceList.tsx';
 import { HardwarePanel, TelemetryPanel } from './DeviceInfo.tsx';
 import { JobsPanel } from './JobsPanel.tsx';
@@ -15,86 +13,27 @@ import { PairDialog } from './PairDialog.tsx';
 import { RunPanel } from './RunPanel.tsx';
 import { ToolsPanel } from './ToolsPanel.tsx';
 
-/** Mesh & Mobile Control Center. Gated on an owner session; every control here calls the real daemon. */
-export function MeshView() {
-  const { state, recheck } = useAuth();
-  if (state === 'loading') return <Centered>Checking access…</Centered>;
-  if (state === 'unreachable') {
-    return (
-      <Centered>
-        <p className="m-0 mb-3">The daemon did not answer, so access could not be checked.</p>
-        <Button onClick={recheck}>Retry</Button>
-      </Centered>
-    );
-  }
-  if (state === 'locked') return <Locked />;
-  return <MeshConsole />;
-}
-
 function Centered({ children }: { children: React.ReactNode }) {
   return <div className="mx-auto max-w-md p-8 text-muted">{children}</div>;
 }
 
-function Locked() {
-  const [token, setToken] = useState('');
-  // A rejected token arrives as ?token=… on the page we were sent back to. Say so, then clean the URL.
-  const [rejected] = useState(() => new URLSearchParams(location.search).has('token'));
-  useEffect(() => {
-    if (rejected) history.replaceState(null, '', location.pathname);
-  }, [rejected]);
-  return (
-    <div className="mx-auto max-w-xl p-6" data-testid="locked">
-      <Panel title="Locked">
-        <p className="mt-0">
-          This browser is not signed in to the daemon, so device controls are hidden. Open the link
-          the daemon printed when it started (it ends in <code className="font-mono">?token=…</code>
-          ), or paste the owner token. The token is stored in{' '}
-          <code className="font-mono">owner-token</code> inside the daemon&rsquo;s data folder (
-          <code className="font-mono">~/.aetheros</code> by default).
-        </p>
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (token.trim())
-              location.assign(`${location.pathname}?token=${encodeURIComponent(token.trim())}`);
-          }}
-        >
-          <div className="flex-1">
-            <label htmlFor="owner-token" className="mb-1 block text-muted">
-              Owner token
-            </label>
-            <input
-              id="owner-token"
-              type="password"
-              autoComplete="off"
-              className={inputClass}
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-            />
-          </div>
-          <Button type="submit" variant="primary" disabled={!token.trim()}>
-            Unlock
-          </Button>
-        </form>
-        {rejected && (
-          <p role="alert" className="mt-3 mb-0 text-danger" data-testid="token-rejected">
-            That token was not accepted. Copy it again from the daemon&rsquo;s output or its
-            owner-token file.
-          </p>
-        )}
-      </Panel>
-    </div>
-  );
+/** Mesh & Mobile Control Center. The shell has already proven an owner session; every control calls the real daemon. */
+export function MeshView({ tab, onParams }: TabViewProps) {
+  return <MeshConsole params={tab.params} onParams={onParams} />;
 }
 
-function MeshConsole() {
+function MeshConsole({
+  params,
+  onParams,
+}: {
+  params: Record<string, string>;
+  onParams: (params: Record<string, string>) => void;
+}) {
   const { state, connection, loadLogs } = useMesh();
-  const [params, setParams] = useSearchParams();
   const [pairing, setPairing] = useState(false);
   const [selectedJob, setSelectedJob] = useState<string | null>(null);
 
-  const selectedId = params.get('node');
+  const selectedId = params['node'] ?? null;
   const device = useMemo(
     () => state.devices.find((d) => d.id === selectedId) ?? state.devices[0] ?? null,
     [state.devices, selectedId],
@@ -102,9 +41,9 @@ function MeshConsole() {
   const select = useCallback(
     (id: string) => {
       setSelectedJob(null);
-      setParams({ node: id }, { replace: true });
+      onParams({ ...params, node: id });
     },
-    [setParams],
+    [onParams, params],
   );
   const jobs = useMemo(
     () => (device ? state.jobs.filter((j) => j.nodeId === device.id) : []),
@@ -143,7 +82,7 @@ function MeshConsole() {
             activeJob={activeJob}
             onJob={setSelectedJob}
             loadLogs={loadLogs}
-            onRevoked={() => setParams({}, { replace: true })}
+            onRevoked={() => onParams({})}
           />
         )}
       </div>

@@ -1,0 +1,131 @@
+import { groupTabs, type Tab } from '@aetheros/shared';
+import { useMemo } from 'react';
+import { useNavigate } from 'react-router';
+import { remember, readRemembered, spacePath, tabPath } from './paths.ts';
+import { useShell } from './ShellContext.tsx';
+import { useCurrent } from './useCurrent.ts';
+import { useWorkspace } from './WorkspaceProvider.tsx';
+
+export interface OpenOptions {
+  params?: Record<string, string>;
+  spaceId?: string;
+  /** Open another tab of this kind even if one already exists. */
+  fresh?: boolean;
+  /** Replace the current history entry (for redirects such as /open/mesh). */
+  replace?: boolean;
+}
+
+/** Every user-level action on the workspace, shared by the sidebar, palette and routes. */
+export function useActions() {
+  const { state, dispatch } = useWorkspace();
+  const { kinds } = useShell();
+  const { space, tab: currentTab } = useCurrent();
+  const navigate = useNavigate();
+  const fallbackSpaceId = space?.id ?? state.spaces[0]?.id ?? '';
+
+  return useMemo(() => {
+    const goToTab = (tab: Tab, spaceId = tab.spaceId ?? fallbackSpaceId, replace = false): void => {
+      remember(spaceId, tab.id);
+      void navigate(tabPath(spaceId, tab.id), { replace });
+    };
+
+    const goToSpace = (spaceId: string): void => {
+      const saved = readRemembered().tabBySpace?.[spaceId];
+      const tab = saved ? state.tabs.find((t) => t.id === saved) : undefined;
+      if (tab && tab.tier !== 'archived' && (tab.spaceId === spaceId || tab.tier === 'favorite')) {
+        goToTab(tab, spaceId);
+        return;
+      }
+      remember(spaceId);
+      void navigate(spacePath(spaceId));
+    };
+
+    /** Focus the tab of this kind if there is one in the Space (or a favorite); otherwise open one. */
+    const openKind = (kind: string, options: OpenOptions = {}): string | null => {
+      const spaceId = options.spaceId ?? fallbackSpaceId;
+      const entry = kinds.find((k) => k.id === kind);
+      // Never open a tab for something this build or daemon cannot show.
+      if (!entry?.available) return null;
+      const existing = options.fresh
+        ? undefined
+        : state.tabs.find(
+            (t) =>
+              t.kind === kind &&
+              t.tier !== 'archived' &&
+              (t.spaceId === spaceId || t.tier === 'favorite'),
+          );
+      if (existing) {
+        if (options.params) {
+          const merged = { ...existing.params, ...options.params };
+          if (JSON.stringify(merged) !== JSON.stringify(existing.params)) {
+            void dispatch({ type: 'tab.update', id: existing.id, params: merged });
+          }
+        }
+        goToTab(existing, spaceId, options.replace);
+        return existing.id;
+      }
+      const id = crypto.randomUUID();
+      void dispatch({
+        type: 'tab.open',
+        id,
+        spaceId,
+        kind,
+        title: entry?.label ?? kind,
+        params: options.params ?? {},
+      });
+      remember(spaceId, id);
+      void navigate(tabPath(spaceId, id), { replace: options.replace ?? false });
+      return id;
+    };
+
+    /** If this window is showing `tab`, move it to the next neighbour (or the Space home). */
+    const stepAway = (tab: Tab): void => {
+      if (currentTab?.id !== tab.id || tab.spaceId === null) return;
+      const group = groupTabs(state, tab.spaceId)[tab.tier === 'pinned' ? 'pinned' : 'today'];
+      const i = group.findIndex((t) => t.id === tab.id);
+      const next = group[i + 1] ?? group[i - 1];
+      if (next) goToTab(next);
+      else {
+        remember(tab.spaceId);
+        void navigate(spacePath(tab.spaceId));
+      }
+    };
+
+    /** Close a Today tab (it is archived) and move to its neighbour if it was the one in view. */
+    const closeTab = (tab: Tab): void => {
+      if (tab.tier !== 'today' || tab.spaceId === null) return;
+      stepAway(tab);
+      void dispatch({ type: 'tab.close', id: tab.id });
+    };
+
+    return {
+      goToTab,
+      goToSpace,
+      openKind,
+      closeTab,
+      pin: (tab: Tab) => dispatch({ type: 'tab.move', id: tab.id, tier: 'pinned' }),
+      unpin: (tab: Tab) => dispatch({ type: 'tab.move', id: tab.id, tier: 'today', index: 0 }),
+      favorite: (tab: Tab) => dispatch({ type: 'tab.move', id: tab.id, tier: 'favorite' }),
+      unfavorite: (tab: Tab) =>
+        dispatch({ type: 'tab.move', id: tab.id, tier: 'pinned', spaceId: fallbackSpaceId }),
+      rename: (tab: Tab, title: string) => dispatch({ type: 'tab.update', id: tab.id, title }),
+      moveToSpace: (tab: Tab, spaceId: string) => {
+        stepAway(tab);
+        return dispatch({
+          type: 'tab.move',
+          id: tab.id,
+          tier: tab.tier === 'favorite' || tab.tier === 'archived' ? 'today' : tab.tier,
+          spaceId,
+        });
+      },
+      restore: async (tab: Tab): Promise<void> => {
+        goToTab(tab);
+        await dispatch({ type: 'tab.restore', id: tab.id });
+      },
+      remove: (tab: Tab) => dispatch({ type: 'tab.delete', id: tab.id }),
+      clearToday: (spaceId: string) => dispatch({ type: 'archive.clear', spaceId }),
+    };
+  }, [state, dispatch, kinds, fallbackSpaceId, currentTab, navigate]);
+}
+
+export type Actions = ReturnType<typeof useActions>;
