@@ -55,7 +55,7 @@ export function parsePairLink(link: string): { url: string; code: string } {
 function normaliseRoot(dir: string): string {
   const abs = isAbsolute(dir) ? dir : resolve(dir);
   try {
-    return realpathSync(abs);
+    return realpathSync.native(abs);
   } catch {
     throw new UsageError(`"${dir}" does not exist, so it cannot be allowed.`);
   }

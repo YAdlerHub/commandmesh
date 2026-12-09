@@ -1,5 +1,8 @@
 import { execFile, spawn } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
+import { assertSafeForCmd, batchInvocation, isBatchFile } from '../batch.js';
+
+export { assertSafeForCmd };
 
 export interface ProcResult {
   code: number | null;
@@ -21,44 +24,22 @@ export interface SpawnOptions {
   onStderr(text: string): void;
 }
 
-const SAFE_CMD_ARG = /^[\w@.,:=+/\\ -]*$/;
-
-/**
- * Windows cannot spawn .cmd/.bat directly without a shell, and shell metacharacters in arguments
- * would then be interpreted by cmd.exe. We therefore only allow a conservative argument alphabet
- * for batch targets and refuse everything else.
- */
-export function assertSafeForCmd(args: readonly string[]): void {
-  for (const arg of args) {
-    if (!SAFE_CMD_ARG.test(arg)) {
-      throw new Error(
-        `Argument ${JSON.stringify(arg)} contains characters that are unsafe for a Windows batch command.`,
-      );
-    }
-  }
-}
-
 export function spawnJob(
   file: string,
   args: readonly string[],
   options: SpawnOptions,
 ): RunningProc {
   const isWin = process.platform === 'win32';
-  const batch = isWin && /\.(cmd|bat)$/i.test(file);
-  if (batch) assertSafeForCmd(args);
+  const batch = isBatchFile(file) ? batchInvocation(file, args) : undefined;
 
   const child = batch
-    ? spawn(
-        process.env['ComSpec'] ?? 'cmd.exe',
-        ['/d', '/s', '/c', `"${[file, ...args].map((a) => `"${a}"`).join(' ')}"`],
-        {
-          cwd: options.cwd,
-          env: options.env ?? process.env,
-          windowsHide: true,
-          windowsVerbatimArguments: true,
-          stdio: ['ignore', 'pipe', 'pipe'],
-        },
-      )
+    ? spawn(batch.file, batch.args, {
+        cwd: options.cwd,
+        env: options.env ?? process.env,
+        windowsHide: true,
+        windowsVerbatimArguments: batch.verbatim,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
     : spawn(file, [...args], {
         cwd: options.cwd,
         env: options.env ?? process.env,

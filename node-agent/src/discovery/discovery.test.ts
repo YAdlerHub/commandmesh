@@ -14,7 +14,9 @@ import {
   parseWindowsVideo,
 } from './gpu.js';
 import { discoverOllama } from './ollama.js';
+import { createProbe, probe } from './exec.js';
 import { detectTools, parseVersion } from './tools.js';
+import { assertSafeForCmd, batchInvocation, isBatchFile } from '../batch.js';
 import { which } from './which.js';
 import { TOOL_CATALOG, findMethod, quoteForDisplay } from '../registry.js';
 import { cpuPercent } from '../telemetry.js';
@@ -106,35 +108,85 @@ describe('tool detection', () => {
     writeFileSync(join(dir, 'notexec'), 'x');
     chmodSync(join(dir, 'notexec'), 0o644);
     expect(which('mytool', [dir], 'linux')).toBe(exe);
-    expect(which('notexec', [dir], 'linux')).toBeNull();
+    // Windows has no executable bit, so this can only be asserted on a POSIX host.
+    if (process.platform !== 'win32') expect(which('notexec', [dir], 'linux')).toBeNull();
     expect(which('missing', [dir], 'linux')).toBeNull();
+  });
+
+  it('on Windows a file counts as executable only through a PATHEXT extension', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bin-'));
     writeFileSync(join(dir, 'tool.CMD'), 'x');
+    writeFileSync(join(dir, 'plain'), 'x');
+    writeFileSync(join(dir, 'app.exe'), 'x');
     expect(which('tool', [dir], 'win32', '.EXE;.CMD')).toBe(join(dir, 'tool.CMD'));
+    expect(which('plain', [dir], 'win32', '.EXE;.CMD')).toBeNull(); // extensionless is not runnable
+    expect(which('app.exe', [dir], 'win32', '.EXE;.CMD')).toBe(join(dir, 'app.exe'));
   });
 
   it('marks installed vs missing from real files and reports honest versions', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'bin-'));
-    const git = join(dir, 'git');
-    writeFileSync(git, '#!/bin/sh\necho "git version 9.9.9"\n');
-    chmodSync(git, 0o755);
-    const run: Probe = async (file, args) => {
-      const { execFileSync } = await import('node:child_process');
-      try {
-        return {
-          ok: true,
-          stdout: execFileSync(file, [...args], { encoding: 'utf8' }),
-          stderr: '',
-        };
-      } catch {
-        return { ok: false, stdout: '', stderr: '' };
-      }
-    };
-    const tools = await detectTools({ run, platform: 'linux', dirs: [dir] });
+    // A real executable shim: a .cmd batch file on Windows (as npm-installed CLIs are), a script elsewhere.
+    const git = join(dir, process.platform === 'win32' ? 'git.cmd' : 'git');
+    if (process.platform === 'win32') {
+      writeFileSync(git, '@echo off\r\necho git version 9.9.9\r\n');
+    } else {
+      writeFileSync(git, '#!/bin/sh\necho "git version 9.9.9"\n');
+      chmodSync(git, 0o755);
+    }
+    const run = probe;
+    const tools = await detectTools({ run, dirs: [dir] });
     const byId = Object.fromEntries(tools.map((t) => [t.id, t]));
     expect(byId['git']).toMatchObject({ status: 'installed', version: '9.9.9', path: git });
     expect(byId['ollama']).toMatchObject({ status: 'missing', version: null, path: null });
     expect(byId['antigravity']?.note).toMatch(/unverified/i);
     expect(tools).toHaveLength(TOOL_CATALOG.length);
+  });
+
+  it('probe never throws: a missing file, a directory and unsafe batch arguments are all ok:false', async () => {
+    expect((await probe(join(tmpdir(), 'definitely-not-a-binary-xyz'), [])).ok).toBe(false);
+    expect((await probe(tmpdir(), [])).ok).toBe(false);
+    // Windows rules, forced on any host: unsafe batch arguments must resolve, never reject.
+    expect((await createProbe('win32')('whatever.cmd', ['a & calc'])).ok).toBe(false);
+  });
+
+  it.runIf(process.platform === 'win32')(
+    'probe runs a real .cmd shim through cmd.exe (the Windows EINVAL case)',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'bin '));
+      const shim = join(dir, 'tool.cmd');
+      writeFileSync(shim, '@echo off\r\necho tool 4.5.6 %~1\r\n');
+      const result = await probe(shim, ['--version']);
+      expect(result.ok).toBe(true);
+      expect(result.stdout).toContain('tool 4.5.6 --version');
+    },
+  );
+});
+
+describe('Windows batch invocation (pure, runs everywhere)', () => {
+  it('recognises batch files only on win32', () => {
+    expect(isBatchFile('C:\\x\\claude.cmd', 'win32')).toBe(true);
+    expect(isBatchFile('C:\\x\\run.BAT', 'win32')).toBe(true);
+    expect(isBatchFile('C:\\x\\node.exe', 'win32')).toBe(false);
+    expect(isBatchFile('/usr/bin/claude.cmd', 'linux')).toBe(false);
+  });
+
+  it('wraps the command for cmd.exe with every part quoted and verbatim arguments', () => {
+    const inv = batchInvocation('C:\\Program Files\\nodejs\\npm.cmd', ['prefix', '-g'], 'cmd.exe');
+    expect(inv.file).toBe('cmd.exe');
+    expect(inv.verbatim).toBe(true);
+    expect(inv.args).toEqual([
+      '/d',
+      '/s',
+      '/c',
+      '""C:\\Program Files\\nodejs\\npm.cmd" "prefix" "-g""',
+    ]);
+  });
+
+  it('refuses arguments and paths that cmd.exe would interpret', () => {
+    for (const bad of ['a & calc', 'a | b', '%PATH%', 'a"b', '^x', '$(x)', 'a;b'])
+      expect(() => assertSafeForCmd([bad])).toThrow(/unsafe/);
+    expect(() => assertSafeForCmd(['--flag=value', 'C:\\a b\\c.txt'])).not.toThrow();
+    expect(() => batchInvocation('C:\\%TEMP%\\x.cmd', [], 'cmd.exe')).toThrow(/unsafe/);
   });
 });
 

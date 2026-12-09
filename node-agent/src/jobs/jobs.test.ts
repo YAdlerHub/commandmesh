@@ -296,10 +296,14 @@ describe('job runner (real processes)', () => {
   it('replays only the gap on reconcile, resends results, and drops jobs the core does not know', async () => {
     const root = tmp('run-');
     const h = harness(root, { isConnected: () => false });
-    h.runner.start('known', h.exec(NODE, ['-e', "console.log('a'); console.log('b')"], root));
+    // Writes are spaced out so every OS delivers them as separate chunks (pipe coalescing differs).
+    const spaced =
+      "process.stdout.write('a\\n'); setTimeout(() => process.stdout.write('b\\n'), 150); setTimeout(() => process.stdout.write('c\\n'), 300)";
+    h.runner.start('known', h.exec(NODE, ['-e', spaced], root));
     h.runner.start('unknown', h.exec(NODE, ['-e', '1'], root));
     await until(() => !!h.finished('known') && !!h.finished('unknown'), 'both finished');
     const total = h.events('known').length;
+    expect(total).toBeGreaterThanOrEqual(3); // precondition: there is a gap to replay
     h.sent.length = 0; // simulate: everything above was lost while offline
     h.runner.reconcile({ known: 1 }); // core holds only seq 1 of "known"; has never heard of "unknown"
     const replayed = h.sent
@@ -337,6 +341,7 @@ describe('git worktrees', () => {
     );
     await until(() => !!h.finished('wt1'), 'finish', 15000);
     const printed = h.text('wt1', 'stdout').trim();
+    expect(h.finished('wt1')?.status, h.text('wt1', 'system')).toBe('succeeded');
     expect(printed).toContain(join('.aetheros-worktrees', 'wt1'));
     expect(printed.endsWith('pkg')).toBe(true);
     expect(printed.startsWith(repo)).toBe(false); // not the user's working copy
@@ -355,7 +360,7 @@ describe('git worktrees', () => {
       }),
     );
     await until(() => !!h.finished('wt2'), 'finish', 15000);
-    expect(h.finished('wt2')?.status).toBe('succeeded');
+    expect(h.finished('wt2')?.status, h.text('wt2', 'system')).toBe('succeeded');
     const kept = join(root, '.aetheros-worktrees', 'wt2');
     expect(readFileSync(join(kept, 'new.txt'), 'utf8')).toBe('agent output');
     expect(h.text('wt2', 'system')).toMatch(/Worktree kept.*new\.txt/s);

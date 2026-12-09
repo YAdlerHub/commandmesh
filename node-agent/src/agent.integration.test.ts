@@ -18,7 +18,7 @@ import { TelemetrySampler } from './telemetry.js';
 
 const OWNER = 'owner-token-for-agent-tests';
 const NODE = process.execPath;
-const tmp = (p: string): string => realpathSync(mkdtempSync(join(tmpdir(), p)));
+const tmp = (p: string): string => realpathSync.native(mkdtempSync(join(tmpdir(), p)));
 
 async function until(cond: () => boolean | Promise<boolean>, what: string, ms = 10_000) {
   const end = Date.now() + ms;

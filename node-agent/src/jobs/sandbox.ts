@@ -1,6 +1,12 @@
 import { realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative } from 'node:path';
 
+/**
+ * The native realpath also expands Windows 8.3 short names (RUNNER~1) and fixes casing, so paths
+ * from different sources (the config, git, the job spec) compare equal.
+ */
+export const realPath = (path: string): string => realpathSync.native(path);
+
 export class SandboxError extends Error {
   constructor(
     readonly code:
@@ -16,7 +22,7 @@ export function resolveRoots(roots: readonly string[]): string[] {
   const resolved: string[] = [];
   for (const root of roots) {
     try {
-      resolved.push(realpathSync(root));
+      resolved.push(realPath(root));
     } catch {
       /* a missing root grants nothing */
     }
@@ -44,7 +50,7 @@ export function resolveInsideRoots(target: string, realRoots: readonly string[])
     throw new SandboxError('not_absolute', `"${target}" must be an absolute path.`);
   let real: string;
   try {
-    real = realpathSync(target);
+    real = realPath(target);
   } catch {
     throw new SandboxError('not_found', `"${target}" does not exist.`);
   }

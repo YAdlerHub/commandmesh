@@ -1,7 +1,7 @@
-import { mkdirSync, realpathSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { probe, type Probe } from '../discovery/exec.js';
-import { assertSafeRef, isInside, SandboxError } from './sandbox.js';
+import { assertSafeRef, isInside, realPath, SandboxError } from './sandbox.js';
 
 export interface Worktree {
   path: string;
@@ -30,7 +30,7 @@ export async function createWorktree(options: {
 
   const top = await git(run, options.repo, ['rev-parse', '--show-toplevel']);
   if (!top.ok) throw new SandboxError('not_found', `"${options.repo}" is not a Git repository.`);
-  const repoTop = realpathSync(top.stdout.trim());
+  const repoTop = realPath(top.stdout.trim());
   if (!isInside(options.root, repoTop)) {
     throw new SandboxError(
       'outside_roots',
