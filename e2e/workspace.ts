@@ -44,7 +44,7 @@ export async function resetWorkspace(): Promise<{ spaceId: string }> {
 
 /** Signs the browser in (the daemon sets the session cookie) and lands on a path. */
 export async function signIn(page: Page, path = '/'): Promise<void> {
-  await page.goto(`${path}?token=${E2E_OWNER_TOKEN}`);
+  await page.goto(`${path}${path.includes('?') ? '&' : '?'}token=${E2E_OWNER_TOKEN}`);
 }
 
 let counter = 0;

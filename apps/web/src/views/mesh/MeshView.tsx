@@ -52,7 +52,7 @@ function MeshConsole({
   const activeJob = selectedJob ?? jobs[0]?.id ?? null;
 
   return (
-    <div className="flex h-full min-h-[32rem]">
+    <div className="flex h-full min-h-[32rem] flex-col @2xl:flex-row">
       <DeviceList
         devices={state.devices}
         selectedId={device?.id ?? null}
@@ -178,7 +178,7 @@ function DeviceDetail({
         </p>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 @4xl:grid-cols-2">
         <HardwarePanel device={device} />
         <TelemetryPanel device={device} />
       </div>

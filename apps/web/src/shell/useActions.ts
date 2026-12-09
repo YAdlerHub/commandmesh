@@ -2,6 +2,7 @@ import { groupTabs, type Tab } from '@aetheros/shared';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { remember, readRemembered, spacePath, tabPath } from './paths.ts';
+import { addPane, removePane, splitSearch } from './split.ts';
 import { useShell } from './ShellContext.tsx';
 import { useCurrent } from './useCurrent.ts';
 import { useWorkspace } from './WorkspaceProvider.tsx';
@@ -17,16 +18,67 @@ export interface OpenOptions {
 
 /** Every user-level action on the workspace, shared by the sidebar, palette and routes. */
 export function useActions() {
-  const { state, dispatch } = useWorkspace();
+  const { state, dispatch, notify } = useWorkspace();
   const { kinds } = useShell();
-  const { space, tab: currentTab } = useCurrent();
+  const { space, tab: currentTab, panes } = useCurrent();
   const navigate = useNavigate();
   const fallbackSpaceId = space?.id ?? state.spaces[0]?.id ?? '';
 
   return useMemo(() => {
+    const paneIds = panes.map((p) => p.id);
+    const inSplit = (tab: Tab): boolean => paneIds.includes(tab.id);
+
     const goToTab = (tab: Tab, spaceId = tab.spaceId ?? fallbackSpaceId, replace = false): void => {
       remember(spaceId, tab.id);
-      void navigate(tabPath(spaceId, tab.id), { replace });
+      // Going to a tab that is already a pane just moves focus; anywhere else leaves the split.
+      const keep = spaceId === space?.id && inSplit(tab) ? splitSearch(paneIds) : '';
+      void navigate(`${tabPath(spaceId, tab.id)}${keep}`, { replace });
+    };
+
+    /** Whether "open in split view" makes sense for this tab right now. */
+    const canSplit = (tab: Tab): boolean =>
+      currentTab !== undefined &&
+      space !== undefined &&
+      tab.tier !== 'archived' &&
+      (tab.tier === 'favorite' || tab.spaceId === space.id) &&
+      (panes.length > 0 ? !inSplit(tab) : tab.id !== currentTab.id);
+
+    /** Put `tab` next to the tab in view (up to four panes) and focus it. */
+    const addToSplit = (tab: Tab): void => {
+      if (!currentTab || !space) return;
+      const { panes: next, full } = addPane(paneIds, currentTab.id, tab.id);
+      if (full) {
+        notify('Split view holds at most 4 tabs. Close a pane first.');
+        return;
+      }
+      remember(space.id, tab.id);
+      void navigate(`${tabPath(space.id, tab.id)}${splitSearch(next)}`);
+    };
+
+    /** Take one pane out of the split; the split ends when one pane would be left. */
+    const closePane = (tab: Tab): void => {
+      if (!currentTab || !space) return;
+      const next = removePane(paneIds, tab.id);
+      const at = paneIds.indexOf(tab.id);
+      const focus =
+        tab.id === currentTab.id
+          ? (next[Math.min(at, next.length - 1)] ?? paneIds.find((id) => id !== tab.id))
+          : currentTab.id;
+      if (!focus) return;
+      remember(space.id, focus);
+      void navigate(`${tabPath(space.id, focus)}${splitSearch(next)}`);
+    };
+
+    const closeSplit = (): void => {
+      if (!currentTab || !space) return;
+      void navigate(tabPath(space.id, currentTab.id));
+    };
+
+    /** Make another pane the focused one without changing the arrangement. */
+    const focusPane = (tab: Tab): void => {
+      if (!space || tab.id === currentTab?.id) return;
+      remember(space.id, tab.id);
+      void navigate(`${tabPath(space.id, tab.id)}${splitSearch(paneIds)}`, { replace: true });
     };
 
     const goToSpace = (spaceId: string): void => {
@@ -78,8 +130,16 @@ export function useActions() {
       return id;
     };
 
-    /** If this window is showing `tab`, move it to the next neighbour (or the Space home). */
+    /**
+     * If this window is showing `tab`, move it to the next neighbour (or the Space home). A tab that
+     * is a pane of the split just leaves it, so a pane never lingers in the address for a tab that
+     * is gone (and comes back if the tab is restored later).
+     */
     const stepAway = (tab: Tab): void => {
+      if (inSplit(tab)) {
+        closePane(tab);
+        return;
+      }
       if (currentTab?.id !== tab.id || tab.spaceId === null) return;
       const group = groupTabs(state, tab.spaceId)[tab.tier === 'pinned' ? 'pinned' : 'today'];
       const i = group.findIndex((t) => t.id === tab.id);
@@ -101,6 +161,13 @@ export function useActions() {
     return {
       goToTab,
       goToSpace,
+      inSplit,
+      canSplit,
+      addToSplit,
+      closePane,
+      closeSplit,
+      focusPane,
+      splitActive: panes.length > 0,
       openKind,
       closeTab,
       pin: (tab: Tab) => dispatch({ type: 'tab.move', id: tab.id, tier: 'pinned' }),
@@ -125,7 +192,7 @@ export function useActions() {
       remove: (tab: Tab) => dispatch({ type: 'tab.delete', id: tab.id }),
       clearToday: (spaceId: string) => dispatch({ type: 'archive.clear', spaceId }),
     };
-  }, [state, dispatch, kinds, fallbackSpaceId, currentTab, navigate]);
+  }, [state, dispatch, notify, kinds, fallbackSpaceId, space, currentTab, panes, navigate]);
 }
 
 export type Actions = ReturnType<typeof useActions>;

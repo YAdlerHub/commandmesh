@@ -62,6 +62,7 @@ export function useWorkspace(): {
     commands: WorkspaceCommandInput | readonly WorkspaceCommandInput[],
   ) => Promise<boolean>;
   dismissNotice: () => void;
+  notify: (message: string) => void;
 } {
   const { client, view } = useValue();
   const dispatch = useCallback(
@@ -70,6 +71,7 @@ export function useWorkspace(): {
     [client],
   );
   const dismissNotice = useCallback(() => client.dismissNotice(), [client]);
+  const notify = useCallback((message: string) => client.notify(message), [client]);
   if (!view.snapshot) throw new Error('The workspace is not loaded yet.');
   return {
     state: view.snapshot.state,
@@ -78,5 +80,6 @@ export function useWorkspace(): {
     notice: view.notice,
     dispatch,
     dismissNotice,
+    notify,
   };
 }

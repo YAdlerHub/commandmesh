@@ -13,7 +13,7 @@ export function DesktopPanel() {
   const { bridge, state, error } = useDesktopState();
   if (!bridge) return null;
   return (
-    <div className="lg:col-span-2" data-testid="desktop-panel">
+    <div className="@3xl:col-span-2" data-testid="desktop-panel">
       <Panel title="Desktop app">
         {state ? (
           <DesktopSettings bridge={bridge} state={state} />
@@ -65,7 +65,7 @@ function DesktopSettings({ bridge, state }: { bridge: DesktopBridge; state: Desk
   };
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 @3xl:grid-cols-2">
       <section aria-labelledby="desktop-agent-h" className="grid content-start gap-2.5">
         <h3 id="desktop-agent-h" className="m-0 text-[13px] font-semibold">
           Local node agent
@@ -150,7 +150,7 @@ function DesktopSettings({ bridge, state }: { bridge: DesktopBridge; state: Desk
 
       <section
         aria-labelledby="desktop-shortcuts-h"
-        className="grid content-start gap-2.5 md:col-span-2"
+        className="grid content-start gap-2.5 @3xl:col-span-2"
       >
         <h3 id="desktop-shortcuts-h" className="m-0 text-[13px] font-semibold">
           Shortcuts and startup
@@ -184,7 +184,7 @@ function DesktopSettings({ bridge, state }: { bridge: DesktopBridge; state: Desk
       </section>
 
       {problem && (
-        <p role="alert" className="m-0 text-danger md:col-span-2" data-testid="desktop-error">
+        <p role="alert" className="m-0 text-danger @3xl:col-span-2" data-testid="desktop-error">
           {problem}
         </p>
       )}

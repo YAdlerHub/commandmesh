@@ -13,6 +13,7 @@ import { Landing, OpenKind, SpaceHome, TabRoute } from './Routes.tsx';
 import { ShellContext, type ShellUi } from './ShellContext.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { SpaceDialog } from './SpaceDialog.tsx';
+import { useActions } from './useActions.ts';
 import { useCurrent } from './useCurrent.ts';
 import { useWorkspace } from './WorkspaceProvider.tsx';
 import { useNavigate } from 'react-router';
@@ -27,11 +28,30 @@ function readSidebarHidden(): boolean {
   }
 }
 
+/** Shown only while the window is in split view; it lives inside the shell so it can use actions. */
+function CloseSplitButton() {
+  const { panes } = useCurrent();
+  const actions = useActions();
+  if (panes.length === 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => actions.closeSplit()}
+      data-testid="close-split"
+      title="Close split view"
+      className="flex h-6 items-center gap-1.5 rounded px-2 text-[12px] text-muted hover:bg-line hover:text-titanium"
+    >
+      <Icon name="split" size={14} />
+      Close split
+    </button>
+  );
+}
+
 /** The Arc-style layout: sidebar on a flat frame, content in an inset card. */
 export function Frame() {
   const { state: health, refresh: refreshHealth } = useHealth();
   const { notice, dismissNotice, saving } = useWorkspace();
-  const { space, tab } = useCurrent();
+  const { space, tab, panes } = useCurrent();
   const navigate = useNavigate();
 
   const [hidden, setHidden] = useState(readSidebarHidden);
@@ -149,10 +169,13 @@ export function Frame() {
                   <span aria-hidden className="text-muted/60">
                     /
                   </span>
-                  <h1 className="m-0 truncate text-[13px] font-semibold">{tab.title}</h1>
+                  <h1 className="m-0 truncate text-[13px] font-semibold">
+                    {panes.length > 0 ? panes.map((p) => p.title).join(' + ') : tab.title}
+                  </h1>
                 </>
               )}
             </div>
+            <CloseSplitButton />
             {saving && (
               <span role="status" className="text-[12px] text-muted" data-testid="saving">
                 Saving…

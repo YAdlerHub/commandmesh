@@ -19,7 +19,7 @@ const LABEL = (hours: ArchiveAfterHours): string =>
 export function SettingsView() {
   return (
     <div
-      className="mx-auto grid max-w-5xl items-start gap-4 p-5 lg:grid-cols-2"
+      className="mx-auto grid max-w-5xl items-start gap-4 p-5 @3xl:grid-cols-2"
       data-testid="settings"
     >
       <WorkspacePanel />
@@ -115,11 +115,14 @@ function DaemonPanel() {
 function ShortcutsPanel() {
   return (
     <Panel title="Keyboard">
-      <dl className="m-0 grid grid-cols-[10rem_1fr] gap-y-1.5" data-testid="shortcuts">
+      <dl
+        className="m-0 grid grid-cols-1 gap-y-0.5 @md:grid-cols-[10rem_1fr] @md:gap-y-1.5"
+        data-testid="shortcuts"
+      >
         {SHORTCUTS.map((s) => (
           <div key={s.keys} className="contents">
             <dt className="font-mono text-muted">{displayKeys(s.keys)}</dt>
-            <dd className="m-0">{displayKeys(s.does)}</dd>
+            <dd className="m-0 mb-1.5 @md:mb-0">{displayKeys(s.does)}</dd>
           </div>
         ))}
       </dl>

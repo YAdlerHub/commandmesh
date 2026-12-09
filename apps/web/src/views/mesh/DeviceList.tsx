@@ -19,7 +19,7 @@ export function DeviceList({
   return (
     <aside
       aria-label="Paired devices"
-      className="flex w-64 shrink-0 flex-col border-r border-line bg-gunmetal"
+      className="flex max-h-60 w-full shrink-0 flex-col border-b border-line bg-gunmetal @2xl:max-h-none @2xl:w-64 @2xl:border-r @2xl:border-b-0"
     >
       <div className="flex h-11 items-center justify-between border-b border-line px-3">
         <div>

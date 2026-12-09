@@ -92,6 +92,12 @@ export class WorkspaceClient {
     });
   }
 
+  /** Tell the person something about what they just tried (for example, the split view is full). */
+  notify(message: string): void {
+    this.notice = message;
+    this.publish();
+  }
+
   dismissNotice(): void {
     if (this.notice === null) return;
     this.notice = null;

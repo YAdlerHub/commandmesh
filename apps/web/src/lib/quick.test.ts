@@ -159,3 +159,43 @@ describe('buildQuickItems (inside the shell)', () => {
     expect(buildQuickItems('> ls', withNode).items[0]).toMatchObject({ kind: 'run' });
   });
 });
+
+describe('buildQuickItems: split view', () => {
+  const withSplit = (focusedId?: string, paneIds: string[] = []): QuickContext => ({
+    ...base,
+    workspace: { state: workspace(), spaceId: SPACE, focusedId, paneIds },
+  });
+  const labels = (c: QuickContext, q = ''): string[] =>
+    buildQuickItems(q, c).items.map((i) => i.label);
+
+  it('offers nothing to split with when no tab is in view', () => {
+    expect(labels(withSplit(undefined), 'split')).toEqual([]);
+  });
+
+  it('offers every other open tab, but not the one in view or archived ones', () => {
+    expect(labels(withSplit(id(101)), 'split with')).toEqual([
+      'Split with Prod',
+      'Split with Settings',
+    ]);
+  });
+
+  it('keeps the tab list ahead of split entries', () => {
+    const all = labels(withSplit(id(101)));
+    expect(all.indexOf('Switch to Settings')).toBeLessThan(all.indexOf('Split with Prod'));
+  });
+
+  it('does not offer tabs that are already panes, and offers to close the split', () => {
+    const c = withSplit(id(101), [id(101), id(102)]);
+    expect(labels(c, 'split')).toEqual(['Split with Settings', 'Close split view']);
+  });
+
+  it('stops offering to add panes when the split is full', () => {
+    const four = [id(101), id(102), id(103), id(105)];
+    const l = labels(withSplit(id(101), four), 'split');
+    expect(l).toEqual(['Close split view']);
+  });
+
+  it('has no close entry when there is no split', () => {
+    expect(labels(withSplit(id(101)), 'close split')).toEqual([]);
+  });
+});

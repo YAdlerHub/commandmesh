@@ -40,7 +40,7 @@ export function JobsPanel({
       {jobs.length === 0 ? (
         <p className="m-0 text-muted">Nothing has been dispatched to this node yet.</p>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-[18rem_1fr]">
+        <div className="grid gap-3 @4xl:grid-cols-[18rem_1fr]">
           <ul
             className="m-0 max-h-80 list-none overflow-y-auto p-0"
             aria-label="Jobs"

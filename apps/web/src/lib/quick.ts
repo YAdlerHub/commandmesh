@@ -1,4 +1,5 @@
 import type { DeviceView, Tab, WorkspaceState } from '@aetheros/shared';
+import { MAX_PANES } from '../shell/split.ts';
 import { splitArgs } from './format.ts';
 import type { KindEntry } from './nav.ts';
 
@@ -6,13 +7,14 @@ export type QuickItem =
   | { kind: 'open'; id: string; label: string; detail: string; tabKind: string }
   | { kind: 'tab'; id: string; label: string; detail: string; tab: Tab }
   | { kind: 'restore'; id: string; label: string; detail: string; tab: Tab }
+  | { kind: 'split'; id: string; label: string; detail: string; tab: Tab }
   | { kind: 'space'; id: string; label: string; detail: string; spaceId: string }
   | {
       kind: 'action';
       id: string;
       label: string;
       detail: string;
-      action: 'new-space' | 'toggle-sidebar' | 'open-archive' | 'clear-today';
+      action: 'new-space' | 'toggle-sidebar' | 'open-archive' | 'clear-today' | 'close-split';
     }
   | {
       kind: 'run';
@@ -38,7 +40,13 @@ export interface QuickContext {
    * Present inside the shell (open tabs, Spaces, archive); absent in the small quick-bar window,
    * which can only open a view or run a command.
    */
-  workspace?: { state: WorkspaceState; spaceId: string };
+  workspace?: {
+    state: WorkspaceState;
+    spaceId: string;
+    /** The tab in view and the tabs of the split view it is part of (empty when there is none). */
+    focusedId?: string;
+    paneIds?: readonly string[];
+  };
 }
 
 /** `> node --version` or `run node --version` means "run this on a node"; anything else filters views. */
@@ -115,7 +123,9 @@ export function buildQuickItems(query: string, context: QuickContext): QuickResu
   const ws = context.workspace;
 
   if (ws) {
-    const { state, spaceId } = ws;
+    const { state, spaceId, focusedId } = ws;
+    const paneIds = ws.paneIds ?? [];
+    const splits: QuickItem[] = [];
     for (const tab of state.tabs) {
       const here = tab.tier === 'favorite' || tab.spaceId === spaceId;
       if (!here || tab.tier === 'archived') continue;
@@ -125,6 +135,27 @@ export function buildQuickItems(query: string, context: QuickContext): QuickResu
         label: `Switch to ${tab.title}`,
         detail: tab.tier === 'favorite' ? 'Favorite' : tab.tier === 'pinned' ? 'Pinned' : 'Today',
         tab,
+      });
+      // Split view needs a tab in view to put this one next to, and room for another pane.
+      const room = paneIds.length === 0 || paneIds.length < MAX_PANES;
+      if (focusedId !== undefined && tab.id !== focusedId && !paneIds.includes(tab.id) && room) {
+        splits.push({
+          kind: 'split',
+          id: `split:${tab.id}`,
+          label: `Split with ${tab.title}`,
+          detail: 'Open beside the current tab',
+          tab,
+        });
+      }
+    }
+    candidates.push(...splits);
+    if (paneIds.length > 0) {
+      candidates.push({
+        kind: 'action',
+        id: 'action:close-split',
+        label: 'Close split view',
+        detail: 'Back to one tab',
+        action: 'close-split',
       });
     }
   }

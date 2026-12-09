@@ -71,7 +71,7 @@ export function RunPanel({
             void submit();
           }}
         >
-          <div className="grid gap-2.5 sm:grid-cols-[1fr_2fr]">
+          <div className="grid gap-2.5 @3xl:grid-cols-[1fr_2fr]">
             <Field label="Command" htmlFor="run-command">
               <input
                 id="run-command"

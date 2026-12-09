@@ -15,7 +15,7 @@ import { useWorkspace } from './WorkspaceProvider.tsx';
 export function CommandPalette({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useWorkspace();
   const { kinds, toggleSidebar, editSpace, openArchive } = useShell();
-  const { space } = useCurrent();
+  const { space, tab: focused, panes } = useCurrent();
   const actions = useActions();
   const { state: mesh } = useMesh();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -25,9 +25,16 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const paneIds = useMemo(() => panes.map((p) => p.id), [panes]);
+  const focusedId = focused?.id;
   const { items, notice } = useMemo(
-    () => buildQuickItems(query, { kinds, devices: mesh.devices, workspace: { state, spaceId } }),
-    [query, kinds, mesh.devices, state, spaceId],
+    () =>
+      buildQuickItems(query, {
+        kinds,
+        devices: mesh.devices,
+        workspace: { state, spaceId, focusedId, paneIds },
+      }),
+    [query, kinds, mesh.devices, state, spaceId, focusedId, paneIds],
   );
 
   const choose = async (item: QuickItem): Promise<void> => {
@@ -45,6 +52,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         onClose();
         await actions.restore(item.tab);
         return;
+      case 'split':
+        onClose();
+        actions.addToSplit(item.tab);
+        return;
       case 'space':
         onClose();
         actions.goToSpace(item.spaceId);
@@ -54,6 +65,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         if (item.action === 'new-space') editSpace(NEW_SPACE);
         else if (item.action === 'toggle-sidebar') toggleSidebar();
         else if (item.action === 'open-archive') openArchive();
+        else if (item.action === 'close-split') actions.closeSplit();
         else void dispatch({ type: 'archive.clear', spaceId });
         return;
       case 'run':

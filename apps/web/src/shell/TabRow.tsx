@@ -30,6 +30,20 @@ export function tabMenuItems(
       onSelect: () => void actions.favorite(tab),
     });
   }
+  if (actions.canSplit(tab)) {
+    items.push({
+      id: 'split',
+      label: 'Open in split view',
+      onSelect: () => actions.addToSplit(tab),
+    });
+  }
+  if (actions.inSplit(tab)) {
+    items.push({
+      id: 'unsplit',
+      label: 'Remove from split view',
+      onSelect: () => actions.closePane(tab),
+    });
+  }
   items.push({ id: 'rename', label: 'Rename…', onSelect: startRename });
   if (tab.tier !== 'favorite') {
     for (const space of spaces) {
