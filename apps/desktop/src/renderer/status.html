@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>AetherOS</title>
+    <link rel="stylesheet" href="./shell.css" />
+  </head>
+  <body class="status">
+    <main class="card" aria-labelledby="title">
+      <div class="brand">AetherOS</div>
+      <h1 id="title">Starting AetherOS</h1>
+      <p id="message" role="status" aria-live="polite">Starting the local control plane…</p>
+      <div id="spinner" class="spinner" aria-hidden="true"></div>
+      <details id="details" hidden>
+        <summary>Technical details</summary>
+        <pre id="detail"></pre>
+        <p class="muted">Logs: <span id="logs-dir"></span></p>
+      </details>
+      <div id="actions" class="actions" hidden>
+        <button id="retry" type="button" class="primary">Try again</button>
+        <button id="open-logs" type="button">Open logs folder</button>
+        <button id="quit" type="button">Quit</button>
+      </div>
+    </main>
+    <script src="./status.js"></script>
+  </body>
+</html>

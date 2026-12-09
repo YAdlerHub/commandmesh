@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>AetherOS Quick Command</title>
+    <link rel="stylesheet" href="./shell.css" />
+  </head>
+  <body class="quick">
+    <main class="palette" aria-label="Quick command">
+      <div class="search">
+        <input
+          id="query"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Type a command or view…"
+          aria-label="Command"
+          aria-controls="results"
+          aria-activedescendant=""
+        />
+        <kbd>Esc</kbd>
+      </div>
+      <ul id="results" role="listbox" aria-label="Commands"></ul>
+      <footer>
+        <span id="message" role="status" aria-live="polite"></span>
+        <span class="hints"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> run</span>
+      </footer>
+    </main>
+    <script src="./quick.js"></script>
+  </body>
+</html>

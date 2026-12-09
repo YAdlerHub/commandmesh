@@ -1,0 +1,22 @@
+{
+  "name": "@aetheros/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AetherOS Windows desktop shell (Electron): hosts the bundled core daemon and web UI with tray, quick command bar and auto-launch.",
+  "type": "module",
+  "scripts": {
+    "build": "node --import tsx scripts/build.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "pnpm run build && electron dist/app",
+    "package:win": "node --import tsx scripts/build.ts --target-platform=win32 --target-arch=x64 && electron-builder --win nsis --x64 --publish never",
+    "package:dir": "pnpm run build && electron-builder --dir --publish never"
+  },
+  "devDependencies": {
+    "@aetheros/core": "workspace:*",
+    "@aetheros/shared": "workspace:*",
+    "@aetheros/web": "workspace:*",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  }
+}

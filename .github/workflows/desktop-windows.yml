@@ -1,0 +1,123 @@
+name: Desktop (Windows installer)
+
+# Builds the real NSIS x64 installer, then installs, launches, probes and uninstalls it on a
+# GitHub-hosted Windows desktop. PRs and feature-branch pushes produce downloadable preview
+# installers; release.yml reuses this workflow for tagged releases.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - 'feat/**'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: Build for a tagged release (artifact retention and naming).
+        type: boolean
+        default: false
+    outputs:
+      artifact:
+        description: Name of the uploaded installer artifact.
+        value: ${{ jobs.windows.outputs.artifact }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-windows-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  windows:
+    name: Build, install and smoke-test (windows-latest, x64)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      artifact: ${{ steps.names.outputs.installer_artifact }}
+    env:
+      # No Windows code-signing certificate exists for this project: never try to auto-discover one.
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      ELECTRON_CACHE: ${{ github.workspace }}\.cache\electron
+      ELECTRON_BUILDER_CACHE: ${{ github.workspace }}\.cache\electron-builder
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Cache Electron downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/electron
+            .cache/electron-builder
+          key: electron-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: electron-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Artifact names
+        id: names
+        shell: pwsh
+        run: |
+          $version = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
+          $sha = "${{ github.sha }}".Substring(0, 7)
+          $suffix = if ("${{ inputs.release }}" -eq 'true') { "v$version" } else { "v$version-$sha" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "installer_artifact=aetheros-windows-x64-$suffix" >> $env:GITHUB_OUTPUT
+          "smoke_artifact=aetheros-windows-smoke-$suffix" >> $env:GITHUB_OUTPUT
+
+      - name: Build workspace dependencies (shared, core, web)
+        run: pnpm --filter "@aetheros/desktop^..." run build
+
+      - name: Desktop typecheck and unit tests (Windows)
+        run: |
+          pnpm --filter @aetheros/desktop run typecheck
+          pnpm exec vitest run apps/desktop
+
+      - name: Package NSIS installer (unsigned)
+        run: pnpm --filter @aetheros/desktop run package:win
+
+      - name: Collect installer and SHA-256
+        id: collect
+        shell: pwsh
+        run: |
+          $out = New-Item -ItemType Directory -Force -Path dist-installer
+          $exe = Get-ChildItem apps/desktop/dist/release -Filter 'AetherOS-Setup-*-x64.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'installer not produced' }
+          Copy-Item $exe.FullName $out
+          $hash = (Get-FileHash -Algorithm SHA256 $exe.FullName).Hash.ToLower()
+          "$hash  $($exe.Name)" | Set-Content -NoNewline -Encoding ascii (Join-Path $out "$($exe.Name).sha256")
+          "installer=$(Join-Path $out $exe.Name)" >> $env:GITHUB_OUTPUT
+          "## Windows installer`n`n- ``$($exe.Name)`` ($([math]::Round($exe.Length / 1MB, 1)) MB)`n- SHA-256 ``$hash```n- Unsigned: Windows SmartScreen will warn on first run.`n" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Install, launch and verify the installed app
+        shell: pwsh
+        run: pwsh -NoProfile -File apps/desktop/scripts/smoke-windows.ps1 -Installer "${{ steps.collect.outputs.installer }}" -OutDir smoke-results
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.names.outputs.installer_artifact }}
+          path: dist-installer/*
+          if-no-files-found: error
+          retention-days: ${{ inputs.release && 90 || 14 }}
+
+      - name: Upload smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.names.outputs.smoke_artifact }}
+          path: smoke-results
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,57 @@
+# Packaging for the AetherOS desktop shell. The app is pre-bundled by scripts/build.ts into
+# dist/app (asar) and dist/resources (core daemon + web UI, kept outside the asar).
+appId: dev.aetheros.desktop
+productName: AetherOS
+copyright: Copyright (c) AetherOS contributors
+directories:
+  app: dist/app
+  output: dist/release
+  buildResources: assets
+asar: true
+npmRebuild: false
+nodeGypRebuild: false
+buildDependenciesFromSource: false
+extraResources:
+  - from: dist/resources/core
+    to: core
+  - from: dist/resources/web
+    to: web
+electronFuses:
+  # The core runs via utilityProcess, so ELECTRON_RUN_AS_NODE can be switched off.
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  # grantFileProtocolExtraPrivileges stays on: the quick bar and startup pages load from app.asar.
+win:
+  executableName: AetherOS
+  icon: assets/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  # Unsigned build: there is no code-signing certificate configured for this project. Windows
+  # SmartScreen will warn on first run ("More info" -> "Run anyway").
+  signAndEditExecutable: true
+  forceCodeSigning: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AetherOS
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  artifactName: AetherOS-Setup-${version}-${arch}.${ext}
+  uninstallDisplayName: AetherOS ${version}
+linux:
+  # Local smoke packaging only (`pnpm --filter @aetheros/desktop package:dir` on Linux CI/dev).
+  target:
+    - dir
+  icon: assets/icon.png
+  category: Development

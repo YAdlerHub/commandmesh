@@ -1,0 +1,243 @@
+name: Android companion
+
+# Gradle (Kotlin DSL) build, unit tests and lint for apps/mobile, plus an emulator install/launch
+# smoke test. Preview builds are debug-signed (sideload). For tagged releases (release.yml) a
+# release-signed APK is produced only when the signing secrets are configured; otherwise the debug
+# build is shipped and the limitation is stated in the release notes.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - 'feat/**'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+    outputs:
+      present:
+        description: Whether apps/mobile exists in this commit.
+        value: ${{ jobs.build.outputs.present }}
+      artifact:
+        value: ${{ jobs.build.outputs.artifact }}
+      signing:
+        description: '"release" when a release-signed APK was built, otherwise "debug".'
+        value: ${{ jobs.build.outputs.signing }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Gradle build, unit tests, lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      present: ${{ steps.detect.outputs.present }}
+      artifact: ${{ steps.names.outputs.artifact }}
+      signing: ${{ steps.release.outputs.signing || 'debug' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Detect Android project
+        id: detect
+        run: |
+          if [ -f apps/mobile/gradlew ] && [ -f apps/mobile/gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::apps/mobile (Gradle wrapper) not present in this commit; Android build skipped."
+          fi
+
+      - name: Artifact names
+        id: names
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${{ inputs.release }}" = "true" ]; then suffix="v${version}"; else suffix="v${version}-${GITHUB_SHA::7}"; fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "artifact=aetheros-android-${suffix}" >> "$GITHUB_OUTPUT"
+          echo "reports=aetheros-android-reports-${suffix}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        if: steps.detect.outputs.present == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate Gradle wrapper
+        if: steps.detect.outputs.present == 'true'
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Build debug APK, unit tests, lint
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/mobile
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug testDebugUnitTest lintDebug
+
+      - name: Release build (signed when secrets are configured)
+        id: release
+        if: steps.detect.outputs.present == 'true' && inputs.release
+        working-directory: apps/mobile
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
+            echo "$KEYSTORE_B64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+            ./gradlew --no-daemon --stacktrace assembleRelease
+            rm -f "$ANDROID_KEYSTORE_PATH"
+            apk="$(ls app/build/outputs/apk/release/*.apk | grep -v unsigned | head -n1)"
+            apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n1)apksigner"
+            "$apksigner" verify --print-certs "$apk" | head -n 5
+            echo "signing=release" >> "$GITHUB_OUTPUT"
+            echo "apk=$apk" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Android release signing secrets are not configured; the release will ship the debug-signed APK (sideload only, not Play-installable)."
+            echo "signing=debug" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Stage APKs and SHA-256
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          mkdir -p dist-android
+          version="${{ steps.names.outputs.version }}"
+          cp apps/mobile/app/build/outputs/apk/debug/app-debug.apk "dist-android/AetherOS-Companion-${version}-debug.apk"
+          if [ "${{ steps.release.outputs.signing }}" = "release" ]; then
+            cp "apps/mobile/${{ steps.release.outputs.apk }}" "dist-android/AetherOS-Companion-${version}.apk"
+          fi
+          (cd dist-android && for f in *.apk; do sha256sum "$f" > "$f.sha256"; done && cat ./*.sha256)
+          {
+            echo "## Android APK"
+            echo ""
+            for f in dist-android/*.sha256; do echo "- \`$(cat "$f")\`"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APKs
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.names.outputs.artifact }}
+          path: dist-android/*
+          if-no-files-found: error
+          retention-days: ${{ inputs.release && 90 || 14 }}
+
+      - name: Upload test and lint reports
+        if: always() && steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.names.outputs.reports }}
+          path: |
+            apps/mobile/app/build/reports
+            apps/mobile/app/build/test-results
+          if-no-files-found: warn
+          retention-days: 14
+
+  emulator:
+    name: Emulator connected test vs real core (API 34)
+    needs: build
+    if: needs.build.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      AETHEROS_PORT: '4317'
+      AETHEROS_MESH_PORT: '4318'
+      AETHEROS_MESH_ADVERTISE_HOST: 10.0.2.2
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: apk
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Build core daemon
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter "@aetheros/core..." run build
+
+      - name: Start core daemon (loopback API, mesh advertised as 10.0.2.2)
+        run: bash .github/scripts/start-core-daemon.sh "$RUNNER_TEMP/core"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install, launch, pair and run connected test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/scripts/android-connected.sh "$(ls apk/*-debug.apk | head -n1)" android-smoke
+
+      - name: Stop core daemon
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/core/core.pid" ]; then kill "$(cat "$RUNNER_TEMP/core/core.pid")" 2>/dev/null || true; fi
+          mkdir -p android-smoke
+          cp "$RUNNER_TEMP/core/core.log" android-smoke/core.log 2>/dev/null || true
+
+      - name: Upload emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact }}-emulator-smoke
+          path: android-smoke
+          if-no-files-found: warn
+          retention-days: 14

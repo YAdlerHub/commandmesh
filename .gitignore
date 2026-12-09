@@ -19,5 +19,9 @@ apps/mobile/.gradle/
 apps/mobile/**/build/
 apps/mobile/local.properties
 apps/mobile/app/google-services.json
+*.keystore
+*.jks
+*.pfx
+*.p12
 # Local runtime data
 .aetheros/

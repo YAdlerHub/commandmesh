@@ -24,6 +24,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}/api/v1/health`,
     reuseExistingServer: false,
     timeout: 30_000,
-    env: { AETHEROS_PORT: String(PORT), AETHEROS_HOST: '127.0.0.1' },
+    env: { AETHEROS_PORT: String(PORT), AETHEROS_HOST: '127.0.0.1', AETHEROS_CONTROL: 'shell' },
   },
 });

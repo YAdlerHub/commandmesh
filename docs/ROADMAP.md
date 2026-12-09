@@ -1,37 +1,18 @@
-# Roadmap and live status
+# Roadmap and acceptance gates
 
-Single source of truth for build progress. A phase is **Done** only when its Phase Gate passed:
-`pnpm verify` green, `pnpm e2e` green, real-user proof recorded under `docs/features/media/<slug>/`,
-and `docs/features/<slug>.md` written. Nothing is marked done on the strength of a diff alone.
+Priority is a real installable desktop-to-phone path, then depth in each capability. This is a staged roadmap, not a parity checklist marked complete in advance.
 
-| Phase | Scope                                                                     | Status      |
-| ----- | ------------------------------------------------------------------------- | ----------- |
-| P0    | Monorepo, tooling, design tokens, app shell, proof pipeline, CI           | **Done**    |
-| P1    | Core + mesh protocol + node agent + View 5 (Mesh & Mobile Control Center) | Not started |
-| P2    | Electron desktop app, tray, `Ctrl+Shift+Space`, installer, release flow   | Not started |
-| P3    | View 1: AI & CLI Hub                                                      | Not started |
-| P4    | View 3: Task board                                                        | Not started |
-| P5    | View 2: Workflow canvas                                                   | Not started |
-| P6    | View 4: Memory, wiki and knowledge graph                                  | Not started |
-| P7    | View 6: Utilities, security and integrations                              | Not started |
-| P8    | Android companion app                                                     | Not started |
-| P9    | Cross-view regression suite, accessibility/perf pass, README showcase     | Not started |
+| Phase                  | Deliverable                                                                                                                               | Acceptance gate                                                                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Installable preview    | Electron/NSIS Windows x64 installer, native Compose APK, live local daemon and private mesh enrollment                                    | Windows and emulator CI builds, both artifacts attached with SHA-256, native launch smoke, pinned pairing tests, screenshots and recorded live web control-plane interaction |
+| Usable local workspace | Chat adapters and runtime inventory, local terminal, Git diff, typed workflow DAGs, approvals, notes/FTS, utilities                       | Unit and production UI tests, no hidden fallback across providers, accurate error/stale states                                                                               |
+| Tool depth             | Agent session adapters and measured cost, MCP/skill inventory, opt-in project indexing and vector retrieval, richer node sandbox profiles | Versioned adapters with protocol fixtures; run external model calls on test credentials; no arbitrary remote commands                                                        |
+| Distribution hardening | Dedicated Android signing and Windows Authenticode, updater, optional OpenID/Firebase, Android reconnect resilience                       | Trusted reproducible releases, signed update and revoked device recovery tested on real hardware                                                                             |
+| Workflow expansion     | Branch conditions, richer tool steps, isolated Git worktree jobs, explicit branch/PR side-effect approvals                                | Real workloads across test nodes, cancellation and credential isolation proven; no writes to protected branches                                                              |
 
-## Decisions in force
+## Design and maintenance
 
-- **Stack:** pnpm workspaces, TypeScript 6.0 (pinned: `typescript-eslint` does not yet support 7),
-  Fastify 5 core, React 19 + Vite + Tailwind 4 UI, Electron desktop shell, Zod 4 shared contracts.
-- **One UI:** the daemon serves the web UI on loopback; Electron embeds the same build.
-- **Honest UI:** a view is enabled only when the daemon advertises its capability **and** the web
-  build ships its module. Everything else renders as "Not implemented yet", never as a stub.
-- **Proof:** every user-visible phase ships a scripted, asserted walkthrough recorded as MP4, GIF
-  and PNGs (`pnpm proof <slug> --commit`). A failed assertion or any unexpected console/network
-  error discards the recording.
-
-## Known environment limits (affect how each phase can be proven)
-
-- No Windows host here: the `.exe`/`.msi` is built on a `windows-latest` runner; real-PC install is
-  the owner's final acceptance test.
-- No Android SDK/emulator here (`dl.google.com` blocked, no KVM).
-- No keys, no CLI logins, and cloud/Ollama hosts unreachable: adapters are tested against
-  protocol-faithful mocks and fake CLI shims.
+- **Architecture:** Fastify + SQLite is the local authority. Vite/React renders the same UI inside Electron and on loopback. LAN clients use a separate TLS service with per-role tokens. Kotlin/Compose is a native thin client.
+- **Trust:** The local OS account controls the desktop. Devices opt in through an expiring pairing code and certificate fingerprint. Their runtime commands are deliberately narrower than the desktop's. No credential material is part of state, chat, diagnostic output or the Android payload.
+- **Dependencies:** Dependency updates are review-only. Check provider contracts before upgrading, run the build and smoke matrix, and capture interaction proof for user-facing changes. See [competitive research](COMPETITIVE-RESEARCH.md) for provider migration notes.
+- **Release:** Work on `feat/*` or `fix/*`; open a PR against `main` and do not auto-merge. Use a release tag after verification. Unsigned or debug-signed outputs are explicitly labeled. Real service and hardware coverage are reported separately from adapter mocks and emulator results.

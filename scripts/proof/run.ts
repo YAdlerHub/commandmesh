@@ -46,7 +46,15 @@ async function main(): Promise<void> {
   mkdirSync(rawDir, { recursive: true });
   mkdirSync(outDir, { recursive: true });
 
-  const daemon = createDaemon({ port: PROOF_PORT });
+  const daemon = createDaemon({
+    port: PROOF_PORT,
+    env: {
+      AETHEROS_DATA_DIR: join(workDir, 'data'),
+      AETHEROS_WORKSPACE_DIR: join(workDir, 'workspace'),
+      AETHEROS_CONTROL: slug === 'shell' ? 'shell' : 'active',
+      ...scenario.daemonEnv,
+    },
+  });
   await daemon.start();
 
   const browser = await chromium.launch();

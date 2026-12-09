@@ -1,0 +1,169 @@
+name: Release
+
+# Releases are cut by pushing a `vX.Y.Z` tag (stable) or `vX.Y.Z-<pre>` tag such as
+# `v0.1.0-preview.1` (published as a GitHub pre-release). X.Y.Z must match package.json and
+# apps/desktop/package.json. Builds and verifies the Windows installer (silent-install smoke) and
+# the Android APK (unit/lint + emulator connected test against the real core) via the reusable
+# workflows, then publishes one GitHub Release with every artifact and SHA256SUMS.txt. A release is
+# never published with only one platform. Only the publish job can write to the repository.
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-version:
+    name: Tag matches package versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      base: ${{ steps.check.outputs.base }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME is not vX.Y.Z or vX.Y.Z-<prerelease> (e.g. v0.1.0-preview.1)."
+            exit 1
+          fi
+          base="${BASH_REMATCH[1]}"
+          root="$(node -p "require('./package.json').version")"
+          desktop="$(node -p "require('./apps/desktop/package.json').version")"
+          echo "tag=$GITHUB_REF_NAME base=$base root=$root desktop=$desktop"
+          if [ "$base" != "$root" ] || [ "$base" != "$desktop" ]; then
+            echo "::error::Tag base version $base does not match package.json ($root) / apps/desktop/package.json ($desktop)."
+            exit 1
+          fi
+          prerelease=false
+          if [ "${GITHUB_REF_NAME#v}" != "$base" ]; then prerelease=true; fi
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: check-version
+    uses: ./.github/workflows/desktop-windows.yml
+    with:
+      release: true
+
+  android:
+    needs: check-version
+    uses: ./.github/workflows/android.yml
+    with:
+      release: true
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+  publish:
+    name: Publish GitHub Release
+    needs: [check-version, windows, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require both platforms
+        shell: bash
+        env:
+          ANDROID_PRESENT: ${{ needs.android.outputs.present }}
+          WINDOWS_ARTIFACT: ${{ needs.windows.outputs.artifact }}
+        run: |
+          if [ "$ANDROID_PRESENT" != "true" ] || [ -z "$WINDOWS_ARTIFACT" ]; then
+            echo "::error::Refusing to publish: a release must include both the verified Windows installer and the Android APK."
+            exit 1
+          fi
+
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.windows.outputs.artifact }}
+          path: release-assets
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.android.outputs.artifact }}
+          path: release-assets
+
+      - name: Checksums and release notes
+        shell: bash
+        env:
+          VERSION: ${{ needs.check-version.outputs.version }}
+          PRERELEASE: ${{ needs.check-version.outputs.prerelease }}
+          ANDROID_SIGNING: ${{ needs.android.outputs.signing }}
+          DOCS: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}/docs/features/desktop-installer-and-release.md
+        run: |
+          set -euo pipefail
+          cd release-assets
+          rm -f ./*.sha256
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          exe="$(ls AetherOS-Setup-*-x64.exe | head -n1)"
+          {
+            echo "## AetherOS v${VERSION}"
+            echo ""
+            if [ "$PRERELEASE" = "true" ]; then
+              echo "> Preview build for testing. Expect rough edges; settings and data may change before the stable release."
+              echo ""
+            fi
+            echo "### Downloads"
+            echo ""
+            echo "- Windows 10/11 (x64): \`${exe}\`. Per-user NSIS installer, no admin rights needed. Silent install: \`${exe} /S\`."
+            for apk in AetherOS-Companion-*.apk; do
+              case "$apk" in
+                *-debug.apk) echo "- Android 8.0+: \`${apk}\` (debug-signed, sideload only)." ;;
+                *) echo "- Android 8.0+: \`${apk}\` (release-signed, sideload)." ;;
+              esac
+            done
+            echo ""
+            echo "Verify downloads against \`SHA256SUMS.txt\` (\`sha256sum -c SHA256SUMS.txt\` or PowerShell \`Get-FileHash\`)."
+            echo ""
+            echo "### What CI verified for this build"
+            echo ""
+            echo "- Windows: silent install, then the installed app starts its bundled core (health + capabilities over loopback only), shows its windows, enforces single-instance, closes to tray, restores window bounds, quits cleanly and uninstalls silently."
+            echo "- Android: unit tests + lint, then on an API 34 emulator the companion paired with a real core daemon over pinned TLS, synced state, created a note and approved a task."
+            echo ""
+            echo "### Known limitations"
+            echo ""
+            echo "- The Windows installer and app are **not code-signed**. SmartScreen shows \"Windows protected your PC\"; choose More info -> Run anyway after checking the SHA-256."
+            if [ "$ANDROID_SIGNING" != "release" ]; then
+              echo "- Android release signing secrets are not configured for this repository, so this release ships a **debug-signed** APK. It must be sideloaded (allow \"Install unknown apps\") and a later release-signed build cannot update it in place; uninstall first."
+            else
+              echo "- The emulator connected test runs against the debug build; the release-signed APK is built from the same commit and checked with apksigner."
+            fi
+            echo "- Android is distributed by sideloading only (no Play Store listing). Pairing requires the phone and PC on the same network."
+            echo ""
+            echo "Details: [desktop installer and release notes](${DOCS})."
+          } > ../RELEASE_NOTES.md
+          cat ../RELEASE_NOTES.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ needs.check-version.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          prerelease=""
+          if [ "$PRERELEASE" = "true" ]; then prerelease="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" release-assets/* \
+            --title "AetherOS $GITHUB_REF_NAME" \
+            --notes-file RELEASE_NOTES.md \
+            --verify-tag $prerelease

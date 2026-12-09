@@ -6,15 +6,15 @@ export interface ProofContext {
   readonly baseURL: string;
   readonly daemon: DaemonHandle;
   /** Shows a short on-screen caption describing the current step (cosmetic annotation). */
-  caption(text: string): Promise<void>;
-  click(target: Locator): Promise<void>;
-  type(target: Locator, text: string): Promise<void>;
-  key(name: string): Promise<void>;
-  pause(ms: number): Promise<void>;
+  caption(this: void, text: string): Promise<void>;
+  click(this: void, target: Locator): Promise<void>;
+  type(this: void, target: Locator, text: string): Promise<void>;
+  key(this: void, name: string): Promise<void>;
+  pause(this: void, ms: number): Promise<void>;
   /** Saves a 2x PNG screenshot and returns its file name. */
-  shot(name: string): Promise<string>;
+  shot(this: void, name: string): Promise<string>;
   /** Marks where the interesting part begins so blank lead-in frames are trimmed from the video. */
-  start(): void;
+  start(this: void): void;
 }
 
 export interface Scenario {
@@ -22,5 +22,7 @@ export interface Scenario {
   readonly title: string;
   /** Console/network failures that are EXPECTED in this scenario (e.g. a deliberately stopped daemon). */
   readonly allowedErrors?: readonly RegExp[];
+  /** Override port/network behavior while retaining a fresh disposable data directory. */
+  readonly daemonEnv?: Record<string, string>;
   run(ctx: ProofContext): Promise<void>;
 }

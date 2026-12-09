@@ -5,6 +5,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@aetheros/shared': fileURLToPath(new URL('./packages/shared/src/index.ts', import.meta.url)),
+      '@aetheros/local-runtime': fileURLToPath(
+        new URL('./packages/local-runtime/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {
