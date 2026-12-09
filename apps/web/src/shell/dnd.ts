@@ -10,20 +10,33 @@ import type { WorkspaceCommandInput } from '@aetheros/shared';
  * is the shared `applyCommand`'s business, so a drag can never make a layout the daemon would refuse.
  */
 
-export type Zone = 'favorites' | 'pinned' | 'today';
+/**
+ * An area of the sidebar a tab can be dropped on: Favorites, loose Pinned, Today, or one folder
+ * (`folder:<id>`). Folders are Pinned only; a folder is its own list with its own order.
+ */
+export type Zone = 'favorites' | 'pinned' | 'today' | `folder:${string}`;
 
-export const ZONES: readonly Zone[] = ['favorites', 'pinned', 'today'];
-
+const FIXED_ZONES = ['favorites', 'pinned', 'today'] as const;
 const ZONE_PREFIX = 'zone:';
+const FOLDER_PREFIX = 'folder:';
 const SPACE_PREFIX = 'space:';
 
 export const zoneId = (zone: Zone): string => `${ZONE_PREFIX}${zone}`;
+export const folderZone = (folderId: string): Zone => `${FOLDER_PREFIX}${folderId}`;
 export const spaceDragId = (spaceId: string): string => `${SPACE_PREFIX}${spaceId}`;
+
+/** The folder a zone stands for, or null for the other areas. */
+export function folderOfZone(zone: Zone): string | null {
+  return zone.startsWith(FOLDER_PREFIX) ? zone.slice(FOLDER_PREFIX.length) : null;
+}
 
 export function parseZone(id: string): Zone | null {
   if (!id.startsWith(ZONE_PREFIX)) return null;
   const zone = id.slice(ZONE_PREFIX.length);
-  return ZONES.find((z) => z === zone) ?? null;
+  if (zone.startsWith(FOLDER_PREFIX) && zone.length > FOLDER_PREFIX.length) {
+    return zone as Zone;
+  }
+  return FIXED_ZONES.find((z) => z === zone) ?? null;
 }
 
 export function parseSpaceDragId(id: string): string | null {
@@ -33,8 +46,11 @@ export function parseSpaceDragId(id: string): string | null {
 /** What the sidebar shows right now: tab ids in display order, per area, and the Spaces in order. */
 export interface DropLayout {
   favorites: string[];
+  /** Loose pinned tabs: the ones in no folder. */
   pinned: string[];
   today: string[];
+  /** Folder id to the ids of the tabs in it, in order (collapsed folders included). */
+  folders: Record<string, string[]>;
   spaces: string[];
 }
 
@@ -56,11 +72,28 @@ export type Drop =
   | { kind: 'tab-to-space'; tabId: string; spaceId: string }
   | { kind: 'space'; command: Extract<WorkspaceCommandInput, { type: 'space.move' }> };
 
-const TIER = { favorites: 'favorite', pinned: 'pinned', today: 'today' } as const;
+/** The tab ids in an area, in order. */
+export function listOf(layout: DropLayout, zone: Zone): readonly string[] {
+  const folder = folderOfZone(zone);
+  if (folder !== null) return layout.folders[folder] ?? [];
+  return layout[zone as 'favorites' | 'pinned' | 'today'];
+}
 
 /** The area a tab id is currently shown in, if any. */
 export function zoneOf(layout: DropLayout, tabId: string): Zone | null {
-  return ZONES.find((zone) => layout[zone].includes(tabId)) ?? null;
+  for (const zone of FIXED_ZONES) if (layout[zone].includes(tabId)) return zone;
+  for (const [folder, ids] of Object.entries(layout.folders)) {
+    if (ids.includes(tabId)) return folderZone(folder);
+  }
+  return null;
+}
+
+/** Where in the workspace an area is: its tier, and which folder (null for loose) when Pinned. */
+function placeOf(zone: Zone): { tier: 'favorite' | 'pinned' | 'today'; folderId?: string | null } {
+  const folder = folderOfZone(zone);
+  if (folder !== null) return { tier: 'pinned', folderId: folder };
+  if (zone === 'pinned') return { tier: 'pinned', folderId: null };
+  return { tier: zone === 'favorites' ? 'favorite' : 'today' };
 }
 
 /** What a release means, or null when nothing should change (dropped where it already is, or on nothing). */
@@ -91,8 +124,10 @@ export function resolveDrop({ layout, spaceId, activeId, overId, after }: DropIn
   const overZone = parseZone(overId);
   const to = overZone ?? zoneOf(layout, overId);
   if (to === null) return null;
+  const folder = folderOfZone(to);
+  if (folder !== null && !(folder in layout.folders)) return null; // deleted from another window
 
-  const list = layout[to];
+  const list = listOf(layout, to);
   if (from === to) {
     // Inside one list the dragged tab takes the place of the one it was released over; released on
     // the area itself (below the last tab) it goes to the end.
@@ -100,7 +135,7 @@ export function resolveDrop({ layout, spaceId, activeId, overId, after }: DropIn
     if (target === list.indexOf(activeId)) return null;
     return {
       kind: 'tab',
-      command: { type: 'tab.move', id: activeId, tier: TIER[to], index: target },
+      command: { type: 'tab.move', id: activeId, ...placeOf(to), index: target },
     };
   }
 
@@ -111,7 +146,7 @@ export function resolveDrop({ layout, spaceId, activeId, overId, after }: DropIn
     command: {
       type: 'tab.move',
       id: activeId,
-      tier: TIER[to],
+      ...placeOf(to),
       index: at,
       ...(to === 'favorites' ? {} : { spaceId }),
     },

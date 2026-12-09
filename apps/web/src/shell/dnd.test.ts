@@ -8,6 +8,8 @@ import {
 } from '@aetheros/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  folderOfZone,
+  folderZone,
   isAfter,
   parseSpaceDragId,
   parseZone,
@@ -67,6 +69,7 @@ function layoutOf(state: WorkspaceState, spaceId = HOME): DropLayout {
     favorites: g.favorites.map((t) => t.id),
     pinned: g.pinned.map((t) => t.id),
     today: g.today.map((t) => t.id),
+    folders: Object.fromEntries(g.folders.map((f) => [f.folder.id, f.tabs.map((t) => t.id)])),
     spaces: state.spaces.map((s) => spaceDragId(s.id)).map((s) => s.slice('space:'.length)),
   };
 }
@@ -175,6 +178,85 @@ describe('resolveDrop: tabs between areas', () => {
     expect(layoutOf(s).favorites).toEqual([T(6), T(1), T(2)]);
     expect(drag(s, T(2), T(6)).next.favorites).toEqual([T(2), T(6), T(1)]);
     expect(drag(s, T(3), T(1), true).next.favorites).toEqual([T(6), T(1), T(3), T(2)]);
+  });
+});
+
+const F1 = id(501);
+const F2 = id(502);
+
+/** The start layout plus two folders: Docs holds Tab 1 and Tab 2, Build is empty. */
+function withFolders(): WorkspaceState {
+  return run(
+    start(),
+    { type: 'folder.create', id: F1, spaceId: HOME, name: 'Docs' },
+    { type: 'folder.create', id: F2, spaceId: HOME, name: 'Build' },
+    { type: 'tab.move', id: T(1), tier: 'pinned', folderId: F1 },
+    { type: 'tab.move', id: T(2), tier: 'pinned', folderId: F1 },
+  );
+}
+
+describe('folder zones', () => {
+  it('round-trip, and tell folders from the fixed areas', () => {
+    expect(parseZone(zoneId(folderZone(F1)))).toBe(folderZone(F1));
+    expect(folderOfZone(folderZone(F1))).toBe(F1);
+    expect(folderOfZone('pinned')).toBeNull();
+    expect(parseZone('zone:folder:')).toBeNull();
+  });
+});
+
+describe('resolveDrop: folders', () => {
+  it('puts a tab into a folder: at the end when released on the folder, beside a tab otherwise', () => {
+    const s = withFolders();
+    expect(layoutOf(s).folders).toEqual({ [F1]: [T(1), T(2)], [F2]: [] });
+    const end = drag(s, T(3), zoneId(folderZone(F1)));
+    expect(end.drop).toMatchObject({
+      kind: 'tab',
+      command: { tier: 'pinned', folderId: F1, spaceId: HOME },
+    });
+    expect(end.next.folders[F1]).toEqual([T(1), T(2), T(3)]);
+    expect(end.next.today).toEqual([]);
+    expect(drag(s, T(3), T(1)).next.folders[F1]).toEqual([T(3), T(1), T(2)]);
+    expect(drag(s, T(3), T(1), true).next.folders[F1]).toEqual([T(1), T(3), T(2)]);
+    expect(drag(s, T(3), zoneId(folderZone(F2))).next.folders[F2]).toEqual([T(3)]);
+  });
+
+  it('pins a loose pinned tab into a folder and takes it out again', () => {
+    const s = withFolders();
+    const inn = drag(s, T(5), zoneId(folderZone(F2)));
+    expect(inn.next.pinned).toEqual([T(4)]);
+    expect(inn.next.folders[F2]).toEqual([T(5)]);
+    const out = drag(s, T(1), T(4), true);
+    expect(out.drop).toMatchObject({ command: { tier: 'pinned', folderId: null } });
+    expect(out.next.pinned).toEqual([T(4), T(1), T(5)]);
+    expect(out.next.folders[F1]).toEqual([T(2)]);
+  });
+
+  it('reorders inside a folder, and moves between folders', () => {
+    const s = withFolders();
+    expect(drag(s, T(1), T(2)).next.folders[F1]).toEqual([T(2), T(1)]);
+    expect(drag(s, T(2), zoneId(folderZone(F1))).drop).toBeNull(); // already last
+    const across = drag(s, T(1), zoneId(folderZone(F2)));
+    expect(across.next.folders).toEqual({ [F1]: [T(2)], [F2]: [T(1)] });
+  });
+
+  it('takes a tab out of a folder into Today, or into Favorites, which leaves the folder', () => {
+    const s = withFolders();
+    const today = drag(s, T(1), T(3), true);
+    expect(today.drop).toMatchObject({ command: { tier: 'today' } });
+    expect(today.next.today).toEqual([T(3), T(1)]);
+    expect(today.next.folders[F1]).toEqual([T(2)]);
+    expect(drag(s, T(2), zoneId('favorites')).next.favorites).toEqual([T(6), T(2)]);
+  });
+
+  it('puts a Favorite into a folder of this Space', () => {
+    const s = withFolders();
+    const { next } = drag(s, T(6), zoneId(folderZone(F2)));
+    expect(next.favorites).toEqual([]);
+    expect(next.folders[F2]).toEqual([T(6)]);
+  });
+
+  it('ignores a folder that is not there any more', () => {
+    expect(drag(withFolders(), T(3), zoneId(folderZone(id(999)))).drop).toBeNull();
   });
 });
 

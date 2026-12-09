@@ -1,4 +1,4 @@
-import type { Space, Tab } from '@aetheros/shared';
+import type { Folder, Space, Tab } from '@aetheros/shared';
 import {
   DndContext,
   DragOverlay,
@@ -21,6 +21,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { createContext, useContext, useMemo, useState } from 'react';
 import {
   isAfter,
+  folderOfZone,
   parseSpaceDragId,
   parseZone,
   resolveDrop,
@@ -58,7 +59,7 @@ const dataOf = (c: { data: { current?: Record<string, unknown> } }): Record<stri
 /**
  * Rows and Space buttons win over the area they sit in. When the pointer is in the gap between
  * rows (or in an area's padding) the nearest row of that area is the target, so a release never
- * lands somewhere surprising; over an empty area the area itself is the target.
+ * lands somewhere surprising; over an empty area, or a folder's header, the area itself is.
  */
 const collide: CollisionDetection = (args) => {
   const within = pointerWithin(args);
@@ -72,6 +73,12 @@ const collide: CollisionDetection = (args) => {
   const rows = args.droppableContainers.filter(
     (c) => dataOf(c)['type'] === 'tab' && dataOf(c)['zone'] === zone,
   );
+  // Released on a folder's header (above its first tab), a tab goes to the end of the folder.
+  if (zone !== null && folderOfZone(zone) !== null) {
+    const y = args.pointerCoordinates?.y;
+    const top = Math.min(...rows.map((r) => args.droppableRects.get(r.id)?.top ?? Infinity));
+    if (rows.length === 0 || (y !== undefined && y < top)) return [area];
+  }
   const nearest = closestCenter({ ...args, droppableContainers: rows })[0];
   return [nearest ?? area];
 };
@@ -99,6 +106,7 @@ export function SidebarDnd({
   spaceId,
   tabs,
   spaces,
+  folders,
   onDrop,
   children,
 }: {
@@ -107,6 +115,7 @@ export function SidebarDnd({
   /** Every tab the sidebar shows, for the picture that follows the pointer. */
   tabs: readonly Tab[];
   spaces: readonly Space[];
+  folders: readonly Folder[];
   onDrop: (drop: Drop) => void;
   children: React.ReactNode;
 }) {
@@ -119,7 +128,11 @@ export function SidebarDnd({
   const label = (id: string | number): string => {
     const key = String(id);
     const zone = parseZone(key);
-    if (zone) return zone === 'favorites' ? 'Favorites' : zone === 'pinned' ? 'Pinned' : 'Today';
+    if (zone) {
+      const folder = folderOfZone(zone);
+      if (folder !== null) return `the folder ${folders.find((f) => f.id === folder)?.name ?? ''}`;
+      return zone === 'favorites' ? 'Favorites' : zone === 'pinned' ? 'Pinned' : 'Today';
+    }
     const space = parseSpaceDragId(key);
     if (space) return spaces.find((s) => s.id === space)?.name ?? 'a Space';
     return tabById.get(key)?.title ?? 'a tab';
@@ -208,10 +221,13 @@ export function SidebarDnd({
 export function DropZone({
   zone,
   testId,
+  label,
   children,
 }: {
   zone: Zone;
   testId: string;
+  /** Names the area for assistive technology when it is not a heading's list. */
+  label?: string;
   children: React.ReactNode;
 }) {
   const { setNodeRef } = useDroppable({ id: zoneId(zone), data: { type: 'zone', zone } });
@@ -221,6 +237,8 @@ export function DropZone({
     <div
       ref={setNodeRef}
       data-testid={testId}
+      role={label ? 'group' : undefined}
+      aria-label={label}
       data-drop-target={over || undefined}
       className={`rounded-md ${over ? 'outline outline-1 -outline-offset-1 outline-accent' : ''}`}
     >

@@ -1,4 +1,4 @@
-import { findTab, groupTabs, type Tab } from '@aetheros/shared';
+import { findTab, groupTabs, type Folder, type Tab } from '@aetheros/shared';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { stepWithin, type Drop } from './dnd.ts';
@@ -142,7 +142,12 @@ export function useActions() {
         return;
       }
       if (currentTab?.id !== tab.id || tab.spaceId === null) return;
-      const group = groupTabs(state, tab.spaceId)[tab.tier === 'pinned' ? 'pinned' : 'today'];
+      const groups = groupTabs(state, tab.spaceId);
+      // Pinned reads folders first, then the loose tabs, so that is the order to step through.
+      const group =
+        tab.tier === 'pinned'
+          ? [...groups.folders.flatMap((g) => g.tabs), ...groups.pinned]
+          : groups.today;
       const i = group.findIndex((t) => t.id === tab.id);
       const next = group[i + 1] ?? group[i - 1];
       if (next) goToTab(next);
@@ -173,7 +178,10 @@ export function useActions() {
     const reorder = (tab: Tab, delta: -1 | 1) => {
       if (tab.tier === 'archived') return null;
       const siblings = state.tabs.filter(
-        (t) => t.tier === tab.tier && (tab.tier === 'favorite' || t.spaceId === tab.spaceId),
+        (t) =>
+          t.tier === tab.tier &&
+          (tab.tier === 'favorite' || t.spaceId === tab.spaceId) &&
+          t.folderId === tab.folderId,
       );
       const step = stepWithin(
         siblings.map((t) => t.id),
@@ -183,6 +191,16 @@ export function useActions() {
       if (!step) return null;
       void dispatch({ type: 'tab.move', id: tab.id, tier: tab.tier, index: step.index });
       return step;
+    };
+
+    const foldersOf = (spaceId: string | null): Folder[] =>
+      spaceId === null ? [] : state.folders.filter((f) => f.spaceId === spaceId);
+
+    /** Makes a folder (open, named "New folder") at the end of the Space's folders and returns its id. */
+    const createFolder = (spaceId: string): string => {
+      const id = crypto.randomUUID();
+      void dispatch({ type: 'folder.create', id, spaceId, name: 'New folder' });
+      return id;
     };
 
     /** Carries out what a drag in the sidebar resolved to. */
@@ -216,6 +234,16 @@ export function useActions() {
       moveToSpace,
       reorder,
       applyDrop,
+      foldersOf,
+      createFolder,
+      renameFolder: (folder: Folder, name: string) =>
+        dispatch({ type: 'folder.update', id: folder.id, name }),
+      toggleFolder: (folder: Folder) =>
+        dispatch({ type: 'folder.update', id: folder.id, collapsed: !folder.collapsed }),
+      deleteFolder: (folder: Folder) => dispatch({ type: 'folder.delete', id: folder.id }),
+      /** Pin a tab into a folder of its Space, or (null) take it out to loose Pinned. */
+      moveToFolder: (tab: Tab, folderId: string | null) =>
+        dispatch({ type: 'tab.move', id: tab.id, tier: 'pinned', folderId }),
       restore: async (tab: Tab): Promise<void> => {
         goToTab(tab);
         await dispatch({ type: 'tab.restore', id: tab.id });

@@ -367,3 +367,232 @@ describe('batches', () => {
     ).toBe(false);
   });
 });
+
+describe('pinned folders', () => {
+  const F1 = id(501);
+  const F2 = id(502);
+  const folder = (fid: string, name: string, spaceId = SPACE): WorkspaceCommandInput => ({
+    type: 'folder.create',
+    id: fid,
+    spaceId,
+    name,
+  });
+  const base = (): WorkspaceState => {
+    let s = run(createInitialWorkspace(SPACE), {
+      type: 'space.create',
+      id: OTHER,
+      name: 'Lab',
+      icon: 'flask',
+      accent: 'teal',
+    });
+    // Today reads Tab 1..4 (new tabs open on top).
+    for (const n of [4, 3, 2, 1]) s = run(s, open(n));
+    return s;
+  };
+  const inFolder = (s: WorkspaceState, fid: string): string[] =>
+    titles(s.tabs.filter((t) => t.folderId === fid));
+  const into = (n: number, fid: string | null, extra: object = {}): WorkspaceCommandInput => ({
+    type: 'tab.move',
+    id: id(100 + n),
+    tier: 'pinned',
+    folderId: fid,
+    ...extra,
+  });
+
+  describe('the folders themselves', () => {
+    it('are created empty and expanded, in order, and creating twice changes nothing', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, folder(F2, 'Build'));
+      expect(s.folders).toEqual([
+        { id: F1, spaceId: SPACE, name: 'Docs', collapsed: false },
+        { id: F2, spaceId: SPACE, name: 'Build', collapsed: false },
+      ]);
+      expect(run(s, folder(F1, 'Other name'))).toBe(s);
+    });
+
+    it('need a Space that exists and stop at twelve per Space', () => {
+      expect(refuse(base(), folder(F1, 'Docs', id(99)))).toBe('not_found');
+      let s = base();
+      for (let i = 0; i < WORKSPACE_LIMITS.foldersPerSpace; i += 1)
+        s = run(s, folder(id(600 + i), `F${i}`));
+      expect(refuse(s, folder(id(700), 'One too many'))).toBe('limit_reached');
+      // The cap is per Space: another Space has its own twelve.
+      expect(run(s, folder(id(701), 'Elsewhere', OTHER)).folders).toHaveLength(13);
+    });
+
+    it('are renamed and collapsed with one command that changes only what it names', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, { type: 'folder.update', id: F1, collapsed: true });
+      expect(s.folders[0]).toMatchObject({ name: 'Docs', collapsed: true });
+      s = run(s, { type: 'folder.update', id: F1, name: 'Reading' });
+      expect(s.folders[0]).toMatchObject({ name: 'Reading', collapsed: true });
+      expect(refuse(s, { type: 'folder.update', id: id(999), name: 'x' })).toBe('not_found');
+    });
+
+    it('go with their Space when it is deleted, and only theirs', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, folder(F2, 'Lab notes', OTHER));
+      s = run(s, { type: 'space.delete', id: OTHER });
+      expect(s.folders.map((f) => f.id)).toEqual([F1]);
+    });
+  });
+
+  describe('tabs in folders', () => {
+    it('a pinned tab can be put into a folder at a place inside it', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, into(1, F1));
+      s = run(s, into(2, F1));
+      s = run(s, into(3, F1, { index: 0 }));
+      expect(inFolder(s, F1)).toEqual(['Tab 3', 'Tab 1', 'Tab 2']);
+      const groups = groupTabs(s, SPACE);
+      expect(titles(groups.pinned)).toEqual([]); // loose pinned tabs: none
+      expect(groups.folders.map((g) => [g.folder.name, titles(g.tabs)])).toEqual([
+        ['Docs', ['Tab 3', 'Tab 1', 'Tab 2']],
+      ]);
+      expect(titles(groups.today)).toEqual(['Tab 4']);
+    });
+
+    it('a place inside a folder counts only that folder, and a loose place only the loose tabs', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, { type: 'tab.move', id: id(104), tier: 'pinned' }); // loose
+      s = run(s, into(1, F1));
+      s = run(s, into(2, F1));
+      s = run(s, into(3, F1, { index: 1 }));
+      expect(inFolder(s, F1)).toEqual(['Tab 1', 'Tab 3', 'Tab 2']);
+      expect(titles(groupTabs(s, SPACE).pinned)).toEqual(['Tab 4']);
+      s = run(s, into(2, null, { index: 0 }));
+      expect(titles(groupTabs(s, SPACE).pinned)).toEqual(['Tab 2', 'Tab 4']);
+      expect(inFolder(s, F1)).toEqual(['Tab 1', 'Tab 3']);
+    });
+
+    it('reordering inside a folder, with no folder named, keeps it in the folder', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, into(1, F1));
+      s = run(s, into(2, F1));
+      s = run(s, { type: 'tab.move', id: id(102), tier: 'pinned', index: 0 });
+      expect(inFolder(s, F1)).toEqual(['Tab 2', 'Tab 1']);
+    });
+
+    it('naming no folder for a tab that was loose leaves it loose; null pulls one out', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, { type: 'tab.move', id: id(101), tier: 'pinned' });
+      expect(s.tabs.find((t) => t.id === id(101))?.folderId).toBeNull();
+      s = run(s, into(1, F1));
+      expect(inFolder(s, F1)).toEqual(['Tab 1']);
+      s = run(s, into(1, null));
+      expect(inFolder(s, F1)).toEqual([]);
+      expect(titles(groupTabs(s, SPACE).pinned)).toEqual(['Tab 1']);
+    });
+
+    it('leaving Pinned for Today or Favorites always leaves the folder', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, into(1, F1));
+      s = run(s, into(2, F1));
+      s = run(s, { type: 'tab.move', id: id(101), tier: 'today' });
+      s = run(s, { type: 'tab.move', id: id(102), tier: 'favorite' });
+      expect(s.tabs.filter((t) => t.folderId !== null)).toEqual([]);
+      expect(s.tabs.find((t) => t.id === id(101))).toMatchObject({ tier: 'today', folderId: null });
+      // And coming back to Pinned later does not put it back by itself.
+      s = run(s, { type: 'tab.move', id: id(101), tier: 'pinned' });
+      expect(s.tabs.find((t) => t.id === id(101))?.folderId).toBeNull();
+    });
+
+    it('moving to another Space leaves the folder behind, or joins one of that Space', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, folder(F2, 'Lab notes', OTHER));
+      s = run(s, into(1, F1));
+      s = run(s, into(2, F1));
+      s = run(s, { type: 'tab.move', id: id(101), tier: 'pinned', spaceId: OTHER });
+      expect(s.tabs.find((t) => t.id === id(101))).toMatchObject({
+        spaceId: OTHER,
+        folderId: null,
+      });
+      s = run(s, into(2, F2, { spaceId: OTHER }));
+      expect(s.tabs.find((t) => t.id === id(102))).toMatchObject({ spaceId: OTHER, folderId: F2 });
+    });
+
+    it('refuses a folder that does not exist, is in another Space, or a tier that cannot hold one', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, folder(F2, 'Lab notes', OTHER));
+      expect(refuse(s, into(1, id(999)))).toBe('not_found');
+      expect(refuse(s, into(1, F2))).toBe('invalid_request'); // F2 is in Lab, the tab is in Home
+      expect(refuse(s, { type: 'tab.move', id: id(101), tier: 'today', folderId: F1 })).toBe(
+        'invalid_request',
+      );
+      expect(refuse(s, { type: 'tab.move', id: id(101), tier: 'favorite', folderId: F1 })).toBe(
+        'invalid_request',
+      );
+    });
+
+    it('a folder can be kept after its tabs are deleted or closed elsewhere', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, into(1, F1));
+      s = run(s, { type: 'tab.delete', id: id(101) });
+      expect(s.folders).toHaveLength(1);
+      expect(inFolder(s, F1)).toEqual([]);
+    });
+  });
+
+  describe('deleting a folder', () => {
+    it('returns its tabs to Pinned, after the loose ones, and closes none of them', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, { type: 'tab.move', id: id(104), tier: 'pinned' }); // loose
+      s = run(s, into(1, F1));
+      s = run(s, into(2, F1));
+      s = run(s, { type: 'folder.delete', id: F1 });
+      expect(s.folders).toEqual([]);
+      expect(titles(groupTabs(s, SPACE).pinned)).toEqual(['Tab 4', 'Tab 1', 'Tab 2']);
+      expect(s.tabs.every((t) => t.tier !== 'archived')).toBe(true);
+      expect(s.tabs).toHaveLength(4);
+    });
+
+    it('is idempotent', () => {
+      const s = run(base(), folder(F1, 'Docs'));
+      const gone = run(s, { type: 'folder.delete', id: F1 });
+      expect(run(gone, { type: 'folder.delete', id: F1 })).toBe(gone);
+    });
+  });
+
+  describe('older layouts', () => {
+    it('one stored before folders existed loads, with no folders and no tab in one', () => {
+      // What the previous release wrote: the same layout without `folders` and without `folderId`.
+      const current = base();
+      const old = {
+        spaces: current.spaces,
+        settings: current.settings,
+        tabs: current.tabs.map((tab) =>
+          Object.fromEntries(Object.entries(tab).filter(([key]) => key !== 'folderId')),
+        ),
+      };
+      const parsed = WorkspaceStateSchema.parse(old);
+      expect(parsed.folders).toEqual([]);
+      expect(parsed.tabs.every((t) => t.folderId === null)).toBe(true);
+    });
+
+    it('is not accepted if it breaks the folder rules', () => {
+      let s = run(base(), folder(F1, 'Docs'));
+      s = run(s, folder(F2, 'Lab notes', OTHER));
+      s = run(s, into(1, F1));
+      const tab = (n: number) => s.tabs.find((t) => t.id === id(100 + n));
+      const withTab = (patch: object): boolean =>
+        WorkspaceStateSchema.safeParse({
+          ...s,
+          tabs: s.tabs.map((t) => (t.id === id(101) ? { ...t, ...patch } : t)),
+        }).success;
+      expect(tab(1)?.folderId).toBe(F1);
+      expect(withTab({})).toBe(true);
+      expect(withTab({ tier: 'today' })).toBe(false); // only pinned tabs are in folders
+      expect(withTab({ folderId: F2 })).toBe(false); // a folder of another Space
+      expect(withTab({ folderId: id(999) })).toBe(false); // no such folder
+      expect(
+        WorkspaceStateSchema.safeParse({ ...s, folders: [...s.folders, s.folders[0]] }).success,
+      ).toBe(false); // duplicate folder id
+      expect(
+        WorkspaceStateSchema.safeParse({
+          ...s,
+          folders: [{ id: F1, spaceId: id(99), name: 'x', collapsed: false }],
+        }).success,
+      ).toBe(false); // folder in a missing Space
+    });
+  });
+});

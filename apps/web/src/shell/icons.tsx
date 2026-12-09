@@ -31,6 +31,7 @@ const PATHS = {
   archive: 'M2.5 3.5h11v2.5h-11ZM3.5 6v6.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V6M6.5 8.5h3',
   more: 'M4 8h.01M8 8h.01M12 8h.01',
   chevron: 'M6 4l4 4-4 4',
+  folder: 'M2 4.5A1 1 0 0 1 3 3.5h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4.5Z',
   unknown: 'M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2ZM6.5 6.3A1.6 1.6 0 1 1 8 8.2V9M8 11.2h.01',
 } as const;
 

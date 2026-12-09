@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test';
 import {
+  WORKSPACE_LIMITS,
   WorkspaceSnapshotSchema,
   type WorkspaceCommandInput,
   type WorkspaceSnapshot,
@@ -34,11 +35,15 @@ export async function resetWorkspace(): Promise<{ spaceId: string }> {
   if (!keep) throw new Error('the daemon has no Space');
   const clearing: WorkspaceCommandInput[] = [
     ...state.tabs.map((t) => ({ type: 'tab.delete' as const, id: t.id })),
+    ...state.folders.map((f) => ({ type: 'folder.delete' as const, id: f.id })),
     ...rest.map((s) => ({ type: 'space.delete' as const, id: s.id })),
     { type: 'space.update', id: keep.id, name: 'Home', icon: 'home', accent: 'cobalt' },
     { type: 'settings.update', archiveAfterHours: 12 },
   ];
-  await send(...clearing);
+  // A request carries at most WORKSPACE_LIMITS.commandsPerRequest commands.
+  for (let i = 0; i < clearing.length; i += WORKSPACE_LIMITS.commandsPerRequest) {
+    await send(...clearing.slice(i, i + WORKSPACE_LIMITS.commandsPerRequest));
+  }
   return { spaceId: keep.id };
 }
 

@@ -288,11 +288,14 @@ test.describe('split view', () => {
   });
 });
 
-/** The tabs of one tier in a Space, as the daemon holds them, in order. */
+/** The tabs of one tier in a Space that are in no folder, as the daemon holds them, in order. */
 async function titles(tier: 'favorite' | 'pinned' | 'today', spaceId?: string): Promise<string[]> {
   const { state } = await workspace();
   return state.tabs
-    .filter((t) => t.tier === tier && (tier === 'favorite' || t.spaceId === spaceId))
+    .filter(
+      (t) =>
+        t.tier === tier && t.folderId === null && (tier === 'favorite' || t.spaceId === spaceId),
+    )
     .map((t) => t.title);
 }
 
@@ -531,5 +534,273 @@ test.describe('drag and drop', () => {
       .analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
     await page.mouse.up();
+  });
+});
+
+/** Folders of a Space as the daemon holds them: name, collapsed, and the titles inside, in order. */
+async function folders(spaceId: string) {
+  const { state } = await workspace();
+  return state.folders
+    .filter((f) => f.spaceId === spaceId)
+    .map((f) => ({
+      name: f.name,
+      collapsed: f.collapsed,
+      tabs: state.tabs.filter((t) => t.folderId === f.id).map((t) => t.title),
+    }));
+}
+
+const folder = (page: Page, name: string) => page.getByRole('group', { name, exact: true });
+
+/** Makes a folder through the sidebar the way a person does: the button, type a name, Enter. */
+async function newFolder(page: Page, name: string): Promise<void> {
+  const before = await page.getByTestId('folder').count();
+  await page.getByTestId('new-folder').click();
+  await expect(page.getByTestId('folder')).toHaveCount(before + 1);
+  const box = page.getByTestId('folder-rename');
+  await expect(box).toBeFocused();
+  await box.fill(name);
+  await page.keyboard.press('Enter');
+  await expect(box).toHaveCount(0);
+}
+
+test.describe('pinned folders', () => {
+  test('makes a folder, names it, and keeps it after a reload', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await expect(page.getByTestId('folder')).toHaveCount(0);
+
+    await newFolder(page, 'Docs');
+    await expect(folder(page, 'Docs').getByTestId('folder-name')).toHaveText('Docs');
+    await expect(folder(page, 'Docs').getByTestId('folder-empty')).toBeVisible();
+    expect(await folders(spaceId)).toEqual([{ name: 'Docs', collapsed: false, tabs: [] }]);
+
+    await page.reload();
+    await expect(folder(page, 'Docs')).toBeVisible();
+    // Pinned still offers a place for loose tabs, and says what it is for.
+    await expect(page.getByTestId('pinned-loose-empty')).toBeVisible();
+  });
+
+  test('Escape keeps the default name, and a folder can be renamed from its menu', async ({
+    page,
+  }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await page.getByTestId('new-folder').click();
+    await expect(page.getByTestId('folder-rename')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(folder(page, 'New folder')).toBeVisible();
+
+    await folder(page, 'New folder').getByTestId('folder-toggle').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Rename folder…' }).click();
+    await page.getByTestId('folder-rename').fill('Reading list');
+    await page.keyboard.press('Enter');
+    await expect(folder(page, 'Reading list')).toBeVisible();
+    await expect
+      .poll(() => folders(spaceId))
+      .toEqual([{ name: 'Reading list', collapsed: false, tabs: [] }]);
+  });
+
+  test('a tab dragged onto a folder goes into it; the folder opens and closes', async ({
+    page,
+  }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two', 'Three']);
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await newFolder(page, 'Docs');
+
+    await drag(page, row(page, 'Two'), folder(page, 'Docs').getByTestId('folder-toggle'));
+    await expect
+      .poll(() => folders(spaceId))
+      .toEqual([{ name: 'Docs', collapsed: false, tabs: ['Two'] }]);
+    await expect(folder(page, 'Docs').getByTestId('tab-row')).toHaveCount(1);
+    expect(await titles('today', spaceId)).toEqual(['Three', 'One']);
+
+    await drag(page, row(page, 'Three'), row(page, 'Two'), { at: 'lower' });
+    await expect
+      .poll(() => folders(spaceId))
+      .toEqual([{ name: 'Docs', collapsed: false, tabs: ['Two', 'Three'] }]);
+
+    // Closing it hides the tabs but keeps count, and survives a reload; the open tab stays visible.
+    await folder(page, 'Docs').getByTestId('folder-toggle').click();
+    await expect(folder(page, 'Docs').getByTestId('folder-count')).toHaveText('2');
+    await expect(folder(page, 'Docs').getByTestId('tab-row')).toHaveCount(0);
+    await expect.poll(() => folders(spaceId).then((f) => f[0]?.collapsed)).toBe(true);
+    await page.reload();
+    await expect(folder(page, 'Docs').getByTestId('folder-toggle')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await link(page, 'One').click();
+    await folder(page, 'Docs').getByTestId('folder-toggle').click();
+    await expect(folder(page, 'Docs').getByTestId('tab-row')).toHaveCount(2);
+  });
+
+  test('a collapsed folder still shows the tab you are on, and takes drops', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two']);
+    const dir = uuid();
+    await send(
+      { type: 'folder.create', id: dir, spaceId, name: 'Docs' },
+      { type: 'tab.move', id: ids[1] ?? '', tier: 'pinned', folderId: dir },
+      { type: 'folder.update', id: dir, collapsed: true },
+    );
+    await signIn(page, `/s/${spaceId}/t/${ids[1]}`);
+    // Two is open, so it stays visible inside the closed folder.
+    await expect(folder(page, 'Docs').getByTestId('tab-row')).toHaveCount(1);
+    await expect(row(page, 'Two').getByRole('link')).toHaveAttribute('aria-current', 'page');
+
+    await drag(page, row(page, 'One'), folder(page, 'Docs').getByTestId('folder-toggle'));
+    await expect
+      .poll(() => folders(spaceId))
+      .toEqual([{ name: 'Docs', collapsed: true, tabs: ['Two', 'One'] }]);
+    await expect(folder(page, 'Docs').getByTestId('folder-count')).toHaveText('2');
+  });
+
+  test('the tab menu pins into a folder and takes a tab out again', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two']);
+    const dir = uuid();
+    await send({ type: 'folder.create', id: dir, spaceId, name: 'Docs' });
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+
+    await row(page, 'Two').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Pin to folder “Docs”' }).click();
+    await expect
+      .poll(() => folders(spaceId))
+      .toEqual([{ name: 'Docs', collapsed: false, tabs: ['Two'] }]);
+
+    await row(page, 'Two').click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: /Move to folder/ })).toHaveCount(0); // already in it
+    await page.getByRole('menuitem', { name: 'Remove from folder' }).click();
+    await expect
+      .poll(() => folders(spaceId))
+      .toEqual([{ name: 'Docs', collapsed: false, tabs: [] }]);
+    expect(await titles('pinned', spaceId)).toEqual(['Two']); // still pinned, now loose
+    await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(1);
+  });
+
+  test('dragging a tab out of a folder puts it in loose Pinned, Today or another folder', async ({
+    page,
+  }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two', 'Three']);
+    const docs = uuid();
+    const build = uuid();
+    await send(
+      { type: 'folder.create', id: docs, spaceId, name: 'Docs' },
+      { type: 'folder.create', id: build, spaceId, name: 'Build' },
+      ...ids.map((id) => ({
+        type: 'tab.move' as const,
+        id,
+        tier: 'pinned' as const,
+        folderId: docs,
+      })),
+    );
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await expect
+      .poll(() => folders(spaceId))
+      .toEqual([
+        { name: 'Docs', collapsed: false, tabs: ['One', 'Two', 'Three'] },
+        { name: 'Build', collapsed: false, tabs: [] },
+      ]);
+
+    await drag(page, row(page, 'One'), folder(page, 'Build').getByTestId('folder-toggle'));
+    await expect
+      .poll(() => folders(spaceId).then((f) => f.map((x) => x.tabs)))
+      .toEqual([['Two', 'Three'], ['One']]);
+
+    await drag(page, row(page, 'Two'), zone(page, 'pinned'));
+    await expect.poll(() => titles('pinned', spaceId)).toEqual(['Two']);
+    await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(1);
+
+    await drag(page, row(page, 'Three'), zone(page, 'today'));
+    await expect.poll(() => titles('today', spaceId)).toEqual(['Three']);
+    expect((await folders(spaceId)).map((f) => f.tabs)).toEqual([[], ['One']]);
+  });
+
+  test('Ctrl+Shift+Up/Down reorders inside a folder', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two', 'Three']);
+    const dir = uuid();
+    await send(
+      { type: 'folder.create', id: dir, spaceId, name: 'Docs' },
+      ...[...ids].reverse().map((id) => ({
+        type: 'tab.move' as const,
+        id,
+        tier: 'pinned' as const,
+        folderId: dir,
+      })),
+    );
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    expect((await folders(spaceId))[0]?.tabs).toEqual(['Three', 'Two', 'One']);
+    const two = folder(page, 'Docs').getByRole('link', { name: 'Two', exact: true });
+    await two.focus();
+    await page.keyboard.press('Control+Shift+ArrowDown');
+    await expect
+      .poll(() => folders(spaceId).then((f) => f[0]?.tabs))
+      .toEqual(['Three', 'One', 'Two']);
+    await expect(two).toBeFocused();
+    await page.keyboard.press('Control+Shift+ArrowUp');
+    await page.keyboard.press('Control+Shift+ArrowUp');
+    await expect
+      .poll(() => folders(spaceId).then((f) => f[0]?.tabs))
+      .toEqual(['Two', 'Three', 'One']);
+  });
+
+  test('deleting a folder keeps its tabs, pinned and loose', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two']);
+    const dir = uuid();
+    await send(
+      { type: 'folder.create', id: dir, spaceId, name: 'Docs' },
+      ...ids.map((id) => ({
+        type: 'tab.move' as const,
+        id,
+        tier: 'pinned' as const,
+        folderId: dir,
+      })),
+    );
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await folder(page, 'Docs').getByTestId('folder-toggle').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Delete folder (keeps its tabs)' }).click();
+    await expect(page.getByTestId('folder')).toHaveCount(0);
+    await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(2);
+    expect(await folders(spaceId)).toEqual([]);
+    expect((await titles('pinned', spaceId)).sort()).toEqual(['One', 'Two']);
+    await expect(row(page, 'One')).toBeVisible(); // nothing was closed
+  });
+
+  test('a thirteenth folder is refused with a reason', async ({ page, budget }) => {
+    budget.allow(/http 409/);
+    budget.allow(/Failed to load resource/);
+    const { spaceId, ids } = await openTabs('settings', ['One']);
+    await send(
+      ...Array.from({ length: 12 }, (_, i) => ({
+        type: 'folder.create' as const,
+        id: uuid(),
+        spaceId,
+        name: `F${i + 1}`,
+      })),
+    );
+    await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
+    await expect(page.getByTestId('folder')).toHaveCount(12);
+    await page.getByTestId('new-folder').click();
+    await expect(page.getByTestId('workspace-notice')).toContainText('At most 12 folders');
+    await expect(page.getByTestId('folder')).toHaveCount(12);
+  });
+
+  test('has no accessibility violations with open and closed folders', async ({ page }) => {
+    const { spaceId, ids } = await openTabs('settings', ['One', 'Two', 'Three']);
+    const docs = uuid();
+    const shut = uuid();
+    await send(
+      { type: 'folder.create', id: docs, spaceId, name: 'Docs' },
+      { type: 'folder.create', id: shut, spaceId, name: 'Archive later' },
+      { type: 'tab.move', id: ids[0] ?? '', tier: 'pinned', folderId: docs },
+      { type: 'tab.move', id: ids[1] ?? '', tier: 'pinned', folderId: shut },
+      { type: 'folder.update', id: shut, collapsed: true },
+    );
+    await signIn(page, `/s/${spaceId}/t/${ids[2]}`);
+    await expect(page.getByTestId('folder')).toHaveCount(2);
+    const { default: AxeBuilder } = await import('@axe-core/playwright');
+    const results = await new AxeBuilder({ page })
+      .include('[data-testid="sidebar"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 });

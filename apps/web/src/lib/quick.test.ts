@@ -48,6 +48,7 @@ function workspace(): WorkspaceState {
     title,
     params: {},
     tier,
+    folderId: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     lastActiveAt: '2026-01-01T00:00:00.000Z',
     archivedAt: tier === 'archived' ? '2026-01-01T01:00:00.000Z' : null,

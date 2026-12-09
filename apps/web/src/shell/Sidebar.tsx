@@ -1,11 +1,13 @@
 import { APP_NAME, groupTabs } from '@aetheros/shared';
+import { useState } from 'react';
 import {
   SortableContext,
   rectSortingStrategy,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { Icon, Mark } from './icons.tsx';
-import { type DropLayout } from './dnd.ts';
+import { folderZone, type DropLayout, type Zone } from './dnd.ts';
+import { FolderBlock } from './FolderBlock.tsx';
 import { displayKeys } from './keymap.ts';
 import { DropZone, SidebarDnd } from './SidebarDnd.tsx';
 import { SpaceBar } from './SpaceBar.tsx';
@@ -34,27 +36,36 @@ export function Sidebar() {
   const { space, tab: currentTab } = useCurrent();
   const actions = useActions();
   const { openPalette, toggleSidebar, openArchive, health, refreshHealth } = useShell();
+  const [renamingFolder, setRenamingFolder] = useState<string | null>(null);
   if (!space) return null;
 
   const groups = groupTabs(state, space.id);
-  const row = (tab: (typeof groups.today)[number], i: number, list: typeof groups.today) => (
-    <TabRow
-      key={tab.id}
-      tab={tab}
-      active={currentTab?.id === tab.id}
-      spaceId={space.id}
-      spaces={state.spaces}
-      actions={actions}
-      position={{ index: i + 1, size: list.length }}
-    />
-  );
+  const row =
+    (zone: Zone) => (tab: (typeof groups.today)[number], i: number, list: typeof groups.today) => (
+      <TabRow
+        key={tab.id}
+        tab={tab}
+        zone={zone}
+        active={currentTab?.id === tab.id}
+        spaceId={space.id}
+        spaces={state.spaces}
+        actions={actions}
+        position={{ index: i + 1, size: list.length }}
+      />
+    );
   const layout: DropLayout = {
     favorites: groups.favorites.map((t) => t.id),
     pinned: groups.pinned.map((t) => t.id),
     today: groups.today.map((t) => t.id),
+    folders: Object.fromEntries(groups.folders.map((g) => [g.folder.id, g.tabs.map((t) => t.id)])),
     spaces: state.spaces.map((s) => s.id),
   };
-  const shown = [...groups.favorites, ...groups.pinned, ...groups.today];
+  const shown = [
+    ...groups.favorites,
+    ...groups.folders.flatMap((g) => g.tabs),
+    ...groups.pinned,
+    ...groups.today,
+  ];
 
   return (
     <SidebarDnd
@@ -62,6 +73,7 @@ export function Sidebar() {
       spaceId={space.id}
       tabs={shown}
       spaces={state.spaces}
+      folders={state.folders}
       onDrop={actions.applyDrop}
     >
       <aside
@@ -132,18 +144,52 @@ export function Sidebar() {
             )}
           </DropZone>
 
-          <Heading>Pinned</Heading>
+          <Heading
+            aside={
+              <button
+                type="button"
+                className={iconButton}
+                aria-label="New folder"
+                title="New folder"
+                data-testid="new-folder"
+                onClick={() => setRenamingFolder(actions.createFolder(space.id))}
+              >
+                <Icon name="folder" size={14} />
+              </button>
+            }
+          >
+            Pinned
+          </Heading>
+          {groups.folders.map((group) => (
+            <FolderBlock
+              key={group.folder.id}
+              group={group}
+              currentTabId={currentTab?.id}
+              actions={actions}
+              renaming={renamingFolder === group.folder.id}
+              onRenaming={(on) => setRenamingFolder(on ? group.folder.id : null)}
+              renderTab={row(folderZone(group.folder.id))}
+            />
+          ))}
           <DropZone zone="pinned" testId="pinned-zone">
             <SortableContext items={layout.pinned} strategy={verticalListSortingStrategy}>
               <ul aria-label="Pinned tabs" data-testid="pinned" className="m-0 list-none p-0">
-                {groups.pinned.map(row)}
+                {groups.pinned.map(row('pinned'))}
               </ul>
             </SortableContext>
-            {groups.pinned.length === 0 && (
-              <p className="m-0 px-2 py-1 text-muted" data-testid="pinned-empty">
-                Pin a tab to keep it in this Space.
-              </p>
-            )}
+            {groups.pinned.length === 0 &&
+              (groups.folders.length === 0 ? (
+                <p className="m-0 px-2 py-1 text-muted" data-testid="pinned-empty">
+                  Pin a tab to keep it in this Space.
+                </p>
+              ) : (
+                <p
+                  className="m-0 px-2 py-1 text-[12px] text-muted"
+                  data-testid="pinned-loose-empty"
+                >
+                  Drop a tab here to keep it out of a folder.
+                </p>
+              ))}
           </DropZone>
 
           <div role="separator" className="mx-2 mt-3 h-px bg-line" />
@@ -180,7 +226,7 @@ export function Sidebar() {
           <DropZone zone="today" testId="today-zone">
             <SortableContext items={layout.today} strategy={verticalListSortingStrategy}>
               <ul aria-label="Today" data-testid="today" className="m-0 list-none p-0">
-                {groups.today.map(row)}
+                {groups.today.map(row('today'))}
               </ul>
             </SortableContext>
             {groups.today.length === 0 && (

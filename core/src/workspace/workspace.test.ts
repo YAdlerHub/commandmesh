@@ -197,6 +197,93 @@ describe('workspace API', () => {
     expect(again.state.tabs[0]).toMatchObject({ kind: 'settings', tier: 'pinned' });
   });
 
+  it('reads a layout stored before folders existed, and keeps it working', async () => {
+    const dbFile = join(mkdtempSync(join(tmpdir(), 'ws-')), 'old.db');
+    const first = await start({ dbFile });
+    await get(first); // seed the table
+    await first.close();
+    apps.pop();
+
+    // Exactly the shape the previous release wrote: no `folders`, no `folderId` on tabs.
+    const now = '2026-12-01T09:00:00.000Z';
+    const oldLayout = {
+      spaces: [{ id: id(1), name: 'Home', icon: 'home', accent: 'cobalt' }],
+      tabs: [
+        {
+          id: id(11),
+          spaceId: id(1),
+          kind: 'mesh',
+          title: 'Mesh',
+          params: {},
+          tier: 'pinned',
+          createdAt: now,
+          lastActiveAt: now,
+          archivedAt: null,
+        },
+      ],
+      settings: { archiveAfterHours: null },
+    };
+    const raw = new DatabaseSync(dbFile);
+    raw
+      .prepare('UPDATE workspace_state SET state_json = ? WHERE id = 1')
+      .run(JSON.stringify(oldLayout));
+    raw.close();
+
+    const second = await start({ dbFile });
+    const loaded = await get(second);
+    expect(loaded.state.folders).toEqual([]);
+    expect(loaded.state.tabs[0]).toMatchObject({ title: 'Mesh', tier: 'pinned', folderId: null });
+
+    // And it can be changed: the first write upgrades the stored shape.
+    const res = await post(second, [
+      { type: 'folder.create', id: id(21), spaceId: id(1), name: 'Docs' },
+      { type: 'tab.move', id: id(11), tier: 'pinned', folderId: id(21) },
+    ]);
+    expect(res.statusCode).toBe(200);
+    const after = await get(second);
+    expect(after.state.folders).toMatchObject([{ id: id(21), name: 'Docs', collapsed: false }]);
+    expect(after.state.tabs[0]?.folderId).toBe(id(21));
+    expect(groupTabs(after.state, id(1)).folders[0]?.tabs.map((t) => t.title)).toEqual(['Mesh']);
+  });
+
+  it('keeps folders across a restart and maps folder rule violations to 404 and 409', async () => {
+    const dbFile = join(mkdtempSync(join(tmpdir(), 'ws-')), 'f.db');
+    const first = await start({ dbFile });
+    const space = (await get(first)).state.spaces[0]?.id ?? '';
+    expect(
+      (
+        await post(first, [
+          { type: 'folder.create', id: id(31), spaceId: space, name: 'Docs' },
+          {
+            type: 'tab.open',
+            id: id(32),
+            spaceId: space,
+            kind: 'mesh',
+            title: 'Mesh',
+            tier: 'pinned',
+          },
+          { type: 'tab.move', id: id(32), tier: 'pinned', folderId: id(31) },
+          { type: 'folder.update', id: id(31), collapsed: true },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    const missing = await post(first, [{ type: 'folder.update', id: id(99), name: 'Nope' }]);
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json()).toMatchObject({ error: 'not_found' });
+    const wrongTier = await post(first, [
+      { type: 'tab.move', id: id(32), tier: 'today', folderId: id(31) },
+    ]);
+    expect(wrongTier.statusCode).toBe(409);
+    expect(wrongTier.json()).toMatchObject({ error: 'invalid_request' });
+    await first.close();
+    apps.pop();
+
+    const second = await start({ dbFile });
+    const again = await get(second);
+    expect(again.state.folders).toMatchObject([{ name: 'Docs', collapsed: true }]);
+    expect(again.state.tabs[0]).toMatchObject({ tier: 'pinned', folderId: id(31) });
+  });
+
   it('leaves an unreadable saved workspace untouched instead of resetting it', async () => {
     const dbFile = join(mkdtempSync(join(tmpdir(), 'ws-')), 'b.db');
     const first = await start({ dbFile });

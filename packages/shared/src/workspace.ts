@@ -18,6 +18,8 @@ export const WORKSPACE_LIMITS = {
   favorites: 12,
   /** Open (non-archived) tabs per Space. */
   tabsPerSpace: 200,
+  /** Pinned folders per Space. */
+  foldersPerSpace: 12,
   /** Archived tabs kept in total; the oldest are dropped beyond this. */
   archived: 300,
   commandsPerRequest: 20,
@@ -74,6 +76,18 @@ export const SpaceSchema = z.object({
 });
 export type Space = z.infer<typeof SpaceSchema>;
 
+/**
+ * A folder inside a Space's Pinned area. One level deep, Pinned only: a folder holds pinned tabs
+ * and nothing else. Folders list above the loose pinned tabs, in the order they were made.
+ */
+export const FolderSchema = z.object({
+  id: Id,
+  spaceId: Id,
+  name: z.string().trim().min(1).max(40),
+  collapsed: z.boolean(),
+});
+export type Folder = z.infer<typeof FolderSchema>;
+
 export const TabTierSchema = z.enum(['favorite', 'pinned', 'today', 'archived']);
 export type TabTier = z.infer<typeof TabTierSchema>;
 
@@ -95,6 +109,11 @@ export const TabSchema = z.object({
   title: TabTitleSchema,
   params: TabParamsSchema,
   tier: TabTierSchema,
+  /**
+   * The folder this tab sits in. Only a pinned tab can be in a folder, and only one of its own
+   * Space. Absent in layouts stored before folders existed, which read as "no folder".
+   */
+  folderId: Id.nullable().default(null),
   createdAt: Timestamp,
   lastActiveAt: Timestamp,
   archivedAt: Timestamp.nullable(),
@@ -108,6 +127,8 @@ export const WorkspaceStateSchema = z
   .object({
     spaces: z.array(SpaceSchema).min(1).max(WORKSPACE_LIMITS.spaces),
     tabs: z.array(TabSchema),
+    /** Defaults to none, so a layout stored before folders existed still loads unchanged. */
+    folders: z.array(FolderSchema).default([]),
     settings: WorkspaceSettingsSchema,
   })
   .superRefine((state, ctx) => {
@@ -115,6 +136,16 @@ export const WorkspaceStateSchema = z
     if (spaceIds.size !== state.spaces.length) {
       ctx.addIssue({ code: 'custom', message: 'Duplicate space id' });
     }
+    const folderSpace = new Map<string, string>();
+    state.folders.forEach((folder, i) => {
+      const at = ['folders', i];
+      if (folderSpace.has(folder.id))
+        ctx.addIssue({ code: 'custom', path: at, message: 'Duplicate folder id' });
+      folderSpace.set(folder.id, folder.spaceId);
+      if (!spaceIds.has(folder.spaceId)) {
+        ctx.addIssue({ code: 'custom', path: at, message: 'Folder refers to a missing space' });
+      }
+    });
     const tabIds = new Set<string>();
     state.tabs.forEach((tab, i) => {
       const at = ['tabs', i];
@@ -129,6 +160,22 @@ export const WorkspaceStateSchema = z
       }
       if ((tab.tier === 'archived') !== (tab.archivedAt !== null)) {
         ctx.addIssue({ code: 'custom', path: at, message: 'archivedAt must match the tier' });
+      }
+      if (tab.folderId !== null) {
+        if (tab.tier !== 'pinned') {
+          ctx.addIssue({
+            code: 'custom',
+            path: at,
+            message: 'Only pinned tabs can be in a folder',
+          });
+        }
+        if (folderSpace.get(tab.folderId) !== tab.spaceId) {
+          ctx.addIssue({
+            code: 'custom',
+            path: at,
+            message: 'A tab must be in a folder of its own space',
+          });
+        }
       }
     });
   });
@@ -184,9 +231,28 @@ export const WorkspaceCommandSchema = z.discriminatedUnion('type', [
     tier: MovableTier,
     /** Required when the tab is currently a Favorite (it has no Space to fall back to). */
     spaceId: Id.optional(),
+    /**
+     * Into a folder of the destination Space (pinned only), or `null` for loose in Pinned. Omitted
+     * keeps the tab where it is when it stays in the same Pinned list, and otherwise means loose.
+     */
+    folderId: Id.nullable().optional(),
     /** Position inside the destination group. Omitted means the natural end for that tier. */
     index: z.number().int().min(0).optional(),
   }),
+  z.object({
+    type: z.literal('folder.create'),
+    id: Id,
+    spaceId: Id,
+    name: FolderSchema.shape.name,
+  }),
+  z.object({
+    type: z.literal('folder.update'),
+    id: Id,
+    name: FolderSchema.shape.name.optional(),
+    collapsed: z.boolean().optional(),
+  }),
+  /** The tabs in it go back to loose in Pinned; no tab is ever closed by deleting a folder. */
+  z.object({ type: z.literal('folder.delete'), id: Id }),
   z.object({ type: z.literal('tab.close'), id: Id }),
   z.object({ type: z.literal('tab.restore'), id: Id }),
   z.object({ type: z.literal('tab.delete'), id: Id }),
@@ -221,15 +287,24 @@ export function createInitialWorkspace(spaceId: string): WorkspaceState {
   return {
     spaces: [{ id: spaceId, name: 'Home', icon: 'home', accent: 'cobalt' }],
     tabs: [],
+    folders: [],
     settings: { archiveAfterHours: DEFAULT_ARCHIVE_AFTER_HOURS },
   };
 }
 
 /* ── Selectors ── */
 
+export interface FolderGroup {
+  folder: Folder;
+  tabs: Tab[];
+}
+
 export interface TabGroups {
   favorites: Tab[];
+  /** Pinned tabs that are in no folder. */
   pinned: Tab[];
+  /** The Space's folders, in order, each with its tabs in order. */
+  folders: FolderGroup[];
   today: Tab[];
   /** Newest first. */
   archived: Tab[];
@@ -240,7 +315,10 @@ export function groupTabs(state: WorkspaceState, spaceId: string): TabGroups {
   const inSpace = (t: Tab): boolean => t.spaceId === spaceId;
   return {
     favorites: state.tabs.filter((t) => t.tier === 'favorite'),
-    pinned: state.tabs.filter((t) => t.tier === 'pinned' && inSpace(t)),
+    pinned: state.tabs.filter((t) => t.tier === 'pinned' && inSpace(t) && t.folderId === null),
+    folders: state.folders
+      .filter((f) => f.spaceId === spaceId)
+      .map((folder) => ({ folder, tabs: state.tabs.filter((t) => t.folderId === folder.id) })),
     today: state.tabs.filter((t) => t.tier === 'today' && inSpace(t)),
     archived: state.tabs
       .filter((t) => t.tier === 'archived' && inSpace(t))
@@ -256,16 +334,24 @@ export function findTab(state: WorkspaceState, id: string): Tab | undefined {
 
 const iso = (now: Date): string => now.toISOString();
 
-/** Same group = same tier and Space. Order inside a group is the order in `tabs`. */
-function inGroup(tab: Tab, tier: TabTier, spaceId: string | null): boolean {
-  return tab.tier === tier && tab.spaceId === spaceId;
+/**
+ * Same group = same tier, Space and folder. Order inside a group is the order in `tabs`. A folder
+ * is its own group, so an index given with a folder means a place inside that folder.
+ */
+function inGroup(
+  tab: Tab,
+  tier: TabTier,
+  spaceId: string | null,
+  folderId: string | null = null,
+): boolean {
+  return tab.tier === tier && tab.spaceId === spaceId && tab.folderId === folderId;
 }
 
 /** Rebuilds `tabs` with `tab` inserted at `index` (clamped) in its own group. */
 function place(tabs: readonly Tab[], tab: Tab, index: number | undefined, atStart: boolean): Tab[] {
   const others = tabs.filter((t) => t.id !== tab.id);
-  const group = others.filter((t) => inGroup(t, tab.tier, tab.spaceId));
-  const rest = others.filter((t) => !inGroup(t, tab.tier, tab.spaceId));
+  const group = others.filter((t) => inGroup(t, tab.tier, tab.spaceId, tab.folderId));
+  const rest = others.filter((t) => !inGroup(t, tab.tier, tab.spaceId, tab.folderId));
   const at = Math.min(Math.max(index ?? (atStart ? 0 : group.length), 0), group.length);
   return [...rest, ...group.slice(0, at), tab, ...group.slice(at)];
 }
@@ -321,6 +407,7 @@ export function applyCommand(
         ...state,
         spaces: state.spaces.filter((s) => s.id !== command.id),
         tabs: state.tabs.filter((t) => t.spaceId !== command.id),
+        folders: state.folders.filter((f) => f.spaceId !== command.id),
       });
     }
 
@@ -353,6 +440,7 @@ export function applyCommand(
         title: command.title,
         params: command.params,
         tier: command.tier,
+        folderId: null,
         createdAt: iso(now),
         lastActiveAt: iso(now),
         archivedAt: null,
@@ -402,10 +490,36 @@ export function applyCommand(
           `At most ${WORKSPACE_LIMITS.tabsPerSpace} open tabs per Space.`,
         );
       }
+      // Folders hold pinned tabs of their own Space. Staying in the same Pinned list keeps the
+      // folder; anything else (another tier, another Space) leaves it unless one is named.
+      const staysInPlace = tab.tier === 'pinned' && command.tier === 'pinned' && !changesSpace;
+      const folderId =
+        command.tier !== 'pinned'
+          ? null
+          : command.folderId !== undefined
+            ? command.folderId
+            : staysInPlace
+              ? tab.folderId
+              : null;
+      if (folderId !== null) {
+        const folder = state.folders.find((f) => f.id === folderId);
+        if (!folder) return fail('not_found', 'No such folder.');
+        if (folder.spaceId !== spaceId) {
+          return fail('invalid_request', 'That folder belongs to another Space.');
+        }
+      }
+      if (
+        command.folderId !== undefined &&
+        command.folderId !== null &&
+        command.tier !== 'pinned'
+      ) {
+        return fail('invalid_request', 'Only pinned tabs can go in a folder.');
+      }
       const moved: Tab = {
         ...tab,
         tier: command.tier,
         spaceId,
+        folderId,
         archivedAt: null,
         lastActiveAt: wasArchived ? iso(now) : tab.lastActiveAt,
       };
@@ -432,7 +546,13 @@ export function applyCommand(
           `At most ${WORKSPACE_LIMITS.tabsPerSpace} open tabs per Space.`,
         );
       }
-      const restored: Tab = { ...tab, tier: 'today', archivedAt: null, lastActiveAt: iso(now) };
+      const restored: Tab = {
+        ...tab,
+        tier: 'today',
+        folderId: null,
+        archivedAt: null,
+        lastActiveAt: iso(now),
+      };
       return ok({ ...state, tabs: place(state.tabs, restored, undefined, true) });
     }
 
@@ -458,6 +578,48 @@ export function applyCommand(
       return ok({
         ...state,
         tabs: state.tabs.map((t) => (ids.has(t.id) ? archiveTab(t, now) : t)),
+      });
+    }
+
+    case 'folder.create': {
+      if (state.folders.some((f) => f.id === command.id)) return ok(state);
+      if (!state.spaces.some((s) => s.id === command.spaceId)) {
+        return fail('not_found', 'No such Space.');
+      }
+      if (
+        state.folders.filter((f) => f.spaceId === command.spaceId).length >=
+        WORKSPACE_LIMITS.foldersPerSpace
+      ) {
+        return fail(
+          'limit_reached',
+          `At most ${WORKSPACE_LIMITS.foldersPerSpace} folders per Space.`,
+        );
+      }
+      const { id, spaceId, name } = command;
+      return ok({ ...state, folders: [...state.folders, { id, spaceId, name, collapsed: false }] });
+    }
+
+    case 'folder.update': {
+      const folder = state.folders.find((f) => f.id === command.id);
+      if (!folder) return fail('not_found', 'No such folder.');
+      const next = {
+        ...folder,
+        ...(command.name !== undefined && { name: command.name }),
+        ...(command.collapsed !== undefined && { collapsed: command.collapsed }),
+      };
+      return ok({ ...state, folders: state.folders.map((f) => (f.id === next.id ? next : f)) });
+    }
+
+    case 'folder.delete': {
+      if (!state.folders.some((f) => f.id === command.id)) return ok(state);
+      // The folder's tabs stay pinned, now loose, after the Space's other loose pinned tabs.
+      const members = state.tabs.filter((t) => t.folderId === command.id);
+      const released = members.map((t) => ({ ...t, folderId: null }));
+      const memberIds = new Set(members.map((t) => t.id));
+      return ok({
+        ...state,
+        folders: state.folders.filter((f) => f.id !== command.id),
+        tabs: [...state.tabs.filter((t) => !memberIds.has(t.id)), ...released],
       });
     }
 

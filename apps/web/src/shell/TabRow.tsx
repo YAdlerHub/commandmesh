@@ -1,7 +1,7 @@
 import type { Space, Tab } from '@aetheros/shared';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
-import { reorderKey } from './dnd.ts';
+import { reorderKey, type Zone } from './dnd.ts';
 import { Icon } from './icons.tsx';
 import { Menu, type MenuItem } from './Menu.tsx';
 import { tabPath } from './paths.ts';
@@ -19,6 +19,23 @@ export function tabMenuItems(
     items.push({ id: 'pin', label: 'Pin to Space', onSelect: () => void actions.pin(tab) });
   if (tab.tier === 'pinned')
     items.push({ id: 'unpin', label: 'Unpin', onSelect: () => void actions.unpin(tab) });
+  if (tab.tier === 'today' || tab.tier === 'pinned') {
+    for (const folder of actions.foldersOf(tab.spaceId)) {
+      if (tab.folderId === folder.id) continue;
+      items.push({
+        id: `folder-${folder.id}`,
+        label: `${tab.tier === 'today' ? 'Pin to' : 'Move to'} folder “${folder.name}”`,
+        onSelect: () => void actions.moveToFolder(tab, folder.id),
+      });
+    }
+    if (tab.folderId !== null) {
+      items.push({
+        id: 'unfolder',
+        label: 'Remove from folder',
+        onSelect: () => void actions.moveToFolder(tab, null),
+      });
+    }
+  }
   if (tab.tier === 'favorite') {
     items.push({
       id: 'unfavorite',
@@ -84,14 +101,20 @@ function useTabChrome(tab: Tab, spaces: readonly Space[], actions: Actions) {
   return { menu, setMenu, renaming, setRenaming, menuEl };
 }
 
-function RenameBox({
+export function RenameBox({
   initial,
   onCommit,
   onCancel,
+  label = 'Tab name',
+  testId = 'tab-rename',
+  maxLength = 80,
 }: {
   initial: string;
   onCommit: (title: string) => void;
   onCancel: () => void;
+  label?: string;
+  testId?: string;
+  maxLength?: number;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -107,10 +130,10 @@ function RenameBox({
   return (
     <input
       ref={ref}
-      aria-label="Tab name"
-      data-testid="tab-rename"
+      aria-label={label}
+      data-testid={testId}
       value={value}
-      maxLength={80}
+      maxLength={maxLength}
       onChange={(e) => setValue(e.target.value)}
       onBlur={finish}
       onKeyDown={(e) => {
@@ -147,6 +170,7 @@ function useReorderKey(tab: Tab, actions: Actions) {
 
 export function TabRow({
   tab,
+  zone,
   active,
   spaceId,
   spaces,
@@ -154,6 +178,8 @@ export function TabRow({
   position,
 }: {
   tab: Tab;
+  /** The list it is in: loose Pinned, one folder, or Today. */
+  zone: Zone;
   active: boolean;
   spaceId: string;
   spaces: readonly Space[];
@@ -166,7 +192,7 @@ export function TabRow({
   return (
     <SortableItem
       tab={tab}
-      zone={tab.tier === 'pinned' ? 'pinned' : 'today'}
+      zone={zone}
       disabled={chrome.renaming}
       data-testid="tab-row"
       data-tier={tab.tier}
