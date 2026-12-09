@@ -249,7 +249,8 @@ describe('AgentController', { timeout: 120_000 }, () => {
       return d?.online === true && d.info?.allowedRoots.length === 1;
     }, 'new folder list');
     expect((await devices(info))[0]?.info?.allowedRoots).toEqual([a]);
-    expect(agent.status().state).toBe('running');
+    // The daemon sees the node before the agent's own status flips from "starting" (slow on Windows).
+    await until(() => agent.status().state === 'running', 'running after the folder change');
   });
 
   it('does not silently re-pair a node the owner revoked on purpose', async () => {

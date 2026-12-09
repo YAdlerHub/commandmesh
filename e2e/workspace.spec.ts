@@ -21,6 +21,8 @@ async function openViaBar(page: Page, text: string): Promise<void> {
   await page.keyboard.type(text);
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('command-palette')).toHaveCount(0);
+  // The tab row appears a moment before the address changes; act only once the tab is really open.
+  await expect(page).toHaveURL(/\/t\/[0-9a-f-]{36}$/);
 }
 
 async function spaceId(): Promise<string> {

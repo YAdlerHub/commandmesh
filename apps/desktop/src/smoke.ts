@@ -28,8 +28,9 @@ export async function runSmokeTest(desktop: DesktopApp): Promise<void> {
       const bridge = window.aetherosDesktop;
       const state = bridge ? await bridge.getState() : null;
       const health = await fetch('/api/v1/health').then((r) => r.json());
-      // Wait for React to draw something real, not just the empty #root.
-      for (let i = 0; i < 100 && !document.querySelector('main h2'); i++) await new Promise((r) => setTimeout(r, 100));
+      // Wait for React to draw the real shell (the framed content card), not just the empty #root.
+      const shell = () => document.querySelector('[data-testid="frame"]');
+      for (let i = 0; i < 100 && !shell(); i++) await new Promise((r) => setTimeout(r, 100));
       return {
         title: document.title,
         hasBridge: !!bridge,
@@ -37,7 +38,7 @@ export async function runSmokeTest(desktop: DesktopApp): Promise<void> {
         appVersion: state && state.appVersion,
         hotkeyRegistered: state && state.hotkey.registered,
         daemonVersion: health.version,
-        rendered: !!document.querySelector('main h2'),
+        rendered: !!shell(),
       };
     })()`)) as {
       title: string;

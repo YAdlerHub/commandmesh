@@ -103,8 +103,20 @@ test.describe('mesh view', () => {
     await expect(hardware).toContainText(process.platform);
     await expect(hardware).toContainText(/\d+ threads/);
     await expect(hardware).toContainText(agent.root);
-    // This container has no GPU: the UI must say so rather than invent one.
-    await expect(hardware.getByText('None detected')).toBeVisible();
+    // The UI must show exactly what this machine's agent reported: each GPU by name, or an honest
+    // "None detected". CI runners differ (some expose a virtual display adapter), so read the truth
+    // from the daemon instead of assuming this host has no GPU.
+    const { body: listed } =
+      await ownerApi<{ info?: { hardware: { gpus: { name: string }[] } } }[]>(
+        '/api/v1/mesh/devices',
+      );
+    const gpus = listed[0]?.info?.hardware.gpus ?? [];
+    if (gpus.length === 0) {
+      await expect(hardware.getByText('None detected')).toBeVisible();
+    } else {
+      for (const gpu of gpus) await expect(hardware).toContainText(gpu.name);
+      await expect(hardware.getByText('None detected')).toHaveCount(0);
+    }
 
     const live = page.getByTestId('telemetry-live');
     await expect(live).toBeVisible({ timeout: 15_000 });
