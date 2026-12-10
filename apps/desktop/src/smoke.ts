@@ -101,6 +101,17 @@ export async function runSmokeTest(desktop: DesktopApp): Promise<void> {
             };
           })
         : { ok: false, detail: 'the daemon does not offer coding agents' };
+      // Git controls are offered only when git is installed; when offered, the daemon's own report
+      // must agree that it can run it.
+      const git = health.capabilities.includes('git')
+        ? await fetch('/api/v1/git/info').then(async (r) => {
+            const info = r.ok ? await r.json() : null;
+            return {
+              ok: !!(info && info.git && info.git.available),
+              detail: info && info.git ? String(info.git.version) : 'git info answered ' + r.status,
+            };
+          })
+        : { ok: true, detail: 'git is not installed here, so the Git tab is not offered' };
       // Wait for React to draw the real shell (the framed content card), not just the empty #root.
       const shell = () => document.querySelector('[data-testid="frame"]');
       for (let i = 0; i < 100 && !shell(); i++) await new Promise((r) => setTimeout(r, 100));
@@ -114,6 +125,7 @@ export async function runSmokeTest(desktop: DesktopApp): Promise<void> {
         rendered: !!shell(),
         terminal,
         agents,
+        git,
       };
     })()`)) as {
       title: string;
@@ -122,12 +134,14 @@ export async function runSmokeTest(desktop: DesktopApp): Promise<void> {
       daemonVersion: string;
       terminal: { ok: boolean; detail: string };
       agents: { ok: boolean; detail: string };
+      git: { ok: boolean; detail: string };
     };
 
     if (!report.hasBridge) throw new Error('the preload bridge is missing');
     if (!report.rendered) throw new Error('the UI did not render');
     if (!report.terminal.ok) throw new Error(`terminals do not work: ${report.terminal.detail}`);
     if (!report.agents.ok) throw new Error(`coding agents do not work: ${report.agents.detail}`);
+    if (!report.git.ok) throw new Error(`git controls do not work: ${report.git.detail}`);
     const line = `SMOKE_OK ${JSON.stringify(report)}`;
     process.stdout.write(`${line}\n`);
     // A GUI-subsystem Windows exe does not reliably write to a console, so CI reads this file.

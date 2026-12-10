@@ -25,7 +25,10 @@ describe('GET /api/v1/health', () => {
   it('advertises exactly the modules that work here, and can be overridden', async () => {
     // Terminals are advertised only when a pseudo-terminal library loads (see terminal.test.ts), so
     // this test pins the modules that do not depend on the machine.
-    const app = await buildApp({ terminal: { pty: null } });
+    const app = await buildApp({
+      terminal: { pty: null },
+      git: { gitCommand: 'tessera-no-such-git' },
+    });
     const body = HealthSchema.parse((await app.inject({ url: HEALTH_PATH })).json());
     expect(body.capabilities).toEqual(['mesh', 'hub', 'agent']);
     await app.close();
@@ -39,7 +42,11 @@ describe('GET /api/v1/health', () => {
 
   it('reports configured capabilities and a monotonic uptime from an injected clock', async () => {
     let t = Date.parse('2026-01-01T00:00:00.000Z');
-    const app = await buildApp({ now: () => new Date(t), terminal: { pty: null } });
+    const app = await buildApp({
+      now: () => new Date(t),
+      terminal: { pty: null },
+      git: { gitCommand: 'tessera-no-such-git' },
+    });
     t += 5_000;
     const body = HealthSchema.parse((await app.inject({ url: HEALTH_PATH })).json());
     expect(body.capabilities).toEqual(['mesh', 'hub', 'agent']);

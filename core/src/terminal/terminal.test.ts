@@ -20,6 +20,8 @@ async function start(terminal?: NonNullable<BuildAppOptions['terminal']>) {
   const app = await buildApp({
     dbFile: ':memory:',
     ownerToken: TOKEN,
+    // Whether this machine has git must not change what these tests expect.
+    git: { gitCommand: 'tessera-no-such-git' },
     ...(terminal ? { terminal } : {}),
   });
   apps.push(app);
