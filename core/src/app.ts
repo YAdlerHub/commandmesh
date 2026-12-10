@@ -11,6 +11,9 @@ import { loadOrCreateOwnerToken, resolveDataDir } from './config.js';
 import { openDb } from './db.js';
 import { HubService } from './hub/service.js';
 import { registerHubRoutes } from './hub/routes.js';
+import { loadPty, type PtyModule } from './terminal/pty.js';
+import { registerTerminalRoutes } from './terminal/routes.js';
+import { TerminalService, type TerminalServiceOptions } from './terminal/service.js';
 import { HubStore } from './hub/store.js';
 import { Vault, VaultError, loadOrCreateVaultKey } from './hub/vault.js';
 import { MeshHub } from './mesh/hub.js';
@@ -51,12 +54,25 @@ export interface BuildAppOptions {
     vaultKey?: Buffer;
     firstOutputTimeoutMs?: number;
   };
+  /**
+   * Terminals on this machine. `pty` is the pseudo-terminal library; omit it to load the real one,
+   * or pass `null` for a daemon that cannot host terminals (they are then not advertised).
+   */
+  terminal?: { pty?: PtyModule | null } & Partial<Omit<TerminalServiceOptions, 'pty'>>;
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const now = options.now ?? (() => new Date());
   const startedAt = now();
-  const capabilities = [...(options.capabilities ?? (['mesh', 'hub'] as const))];
+  const { pty: ptyOption, ...terminalOptions } = options.terminal ?? {};
+  const pty = ptyOption === undefined ? await loadPty() : ptyOption;
+  const terminalService = pty ? new TerminalService({ pty, now, ...terminalOptions }) : null;
+  // A capability is advertised only when it works here: terminals need a pseudo-terminal library
+  // that loaded on this machine.
+  const capabilities = [
+    ...(options.capabilities ??
+      (['mesh', 'hub', ...(terminalService ? ['terminal'] : [])] as const)),
+  ];
 
   const dataDir = options.dataDir ?? resolveDataDir();
   const ownerToken = options.ownerToken ?? loadOrCreateOwnerToken(dataDir);
@@ -97,6 +113,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.decorate('ownerToken', ownerToken);
   app.decorate('meshHub', hub);
   app.addHook('onClose', async () => {
+    terminalService?.close();
     await hubService.close();
     hub.close();
     db.close();
@@ -151,6 +168,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   registerMeshRoutes(app, { hub, auth, policy, pairLimiter: new AttemptLimiter(5, 60_000) });
   registerHubRoutes(app, { service: hubService, store: hubStore, auth });
+  if (terminalService) registerTerminalRoutes(app, { service: terminalService, auth, policy });
   registerWorkspaceRoutes(app, { store: new WorkspaceStore(db, now), auth });
 
   const webDir = options.webDir;

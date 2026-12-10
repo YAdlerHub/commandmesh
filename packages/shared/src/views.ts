@@ -12,6 +12,8 @@ export const CapabilitySchema = z.enum([
   'memory',
   'mesh',
   'utilities',
+  /** Terminals on the daemon's own machine (a pseudo-terminal library that loaded). */
+  'terminal',
 ]);
 export type Capability = z.infer<typeof CapabilitySchema>;
 

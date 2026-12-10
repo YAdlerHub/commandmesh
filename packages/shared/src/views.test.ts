@@ -12,7 +12,12 @@ describe('shared contracts', () => {
   });
 
   it('defines exactly the six views, each with a unique id and path', () => {
-    expect(VIEWS.map((v) => v.id).sort()).toEqual([...CapabilitySchema.options].sort());
+    // Every view is a capability. The only capabilities that are not views are named here, so a
+    // seventh view cannot slip in as a capability by accident.
+    const notViews = ['terminal'];
+    expect(VIEWS.map((v) => v.id).sort()).toEqual(
+      CapabilitySchema.options.filter((c) => !notViews.includes(c)).sort(),
+    );
     expect(new Set(VIEWS.map((v) => v.path)).size).toBe(6);
     for (const view of VIEWS) expect(view.path).toBe(`/${view.id}`);
   });
