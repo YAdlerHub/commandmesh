@@ -91,6 +91,23 @@ describe('buildQuickItems (quick-bar window: no workspace)', () => {
     expect(buildQuickItems('hub', hub).items).toEqual([]);
   });
 
+  it('says it is still checking, not "nothing matches", until the daemon has answered', () => {
+    const waiting = {
+      ...base,
+      kinds: resolveKinds(undefined, new Set(['mesh', 'settings'])),
+      kindsReady: false,
+    };
+    const early = buildQuickItems('mesh', waiting);
+    expect(early.items).toEqual([]);
+    expect(early.notice).toBe('Still checking what this daemon can open…');
+    // What needs no capability (Settings) is already offered while waiting.
+    expect(buildQuickItems('', waiting).items.map((i) => i.label)).toEqual(['Open Settings']);
+    expect(buildQuickItems('mesh', { ...waiting, kindsReady: true }).notice).toContain(
+      'Nothing matches',
+    );
+    expect(buildQuickItems('mesh', { ...base, kindsReady: true }).items).toHaveLength(1);
+  });
+
   it('turns "> command" into one run action per online node with an allowed folder', () => {
     const ctx = {
       ...base,

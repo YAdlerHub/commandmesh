@@ -35,6 +35,11 @@ export interface QuickResult {
 
 export interface QuickContext {
   kinds: readonly KindEntry[];
+  /**
+   * False until the daemon has said what it can do. Until then `kinds` lists nothing that needs a
+   * capability, so an empty result means "not known yet", not "there is no such view".
+   */
+  kindsReady?: boolean;
   devices: readonly DeviceView[];
   /**
    * Present inside the shell (open tabs, Spaces, archive); absent in the small quick-bar window,
@@ -229,8 +234,12 @@ export function buildQuickItems(query: string, context: QuickContext): QuickResu
   }
 
   const items = rank(candidates, needle).slice(0, MAX_ITEMS);
+  if (items.length > 0) return { items, notice: null };
   return {
     items,
-    notice: items.length === 0 ? `Nothing matches “${typed}”.` : null,
+    notice:
+      context.kindsReady === false
+        ? 'Still checking what this daemon can open…'
+        : `Nothing matches “${typed}”.`,
   };
 }

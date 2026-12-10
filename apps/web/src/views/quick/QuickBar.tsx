@@ -68,8 +68,13 @@ function QuickBarBody() {
     [health],
   );
   const { items, notice } = useMemo(
-    () => buildQuickItems(query, { kinds, devices: mesh.devices }),
-    [query, kinds, mesh.devices],
+    () =>
+      buildQuickItems(query, {
+        kinds,
+        kindsReady: health.status !== 'loading',
+        devices: mesh.devices,
+      }),
+    [query, kinds, health.status, mesh.devices],
   );
 
   useEffect(() => {

@@ -70,6 +70,7 @@ test.describe('quick command bar', () => {
     await page.getByTestId('quick-input').fill('xyz');
     await expect(page.getByTestId('quick-notice')).toContainText('Nothing matches “xyz”');
     await page.getByTestId('quick-input').fill('mes');
+    await expect(items.first()).toContainText('Open Mesh');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/s\/[0-9a-f-]{36}\/t\/[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Mesh' })).toBeVisible();

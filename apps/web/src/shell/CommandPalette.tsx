@@ -21,7 +21,7 @@ export function CommandPalette({
   initialQuery?: string;
 }) {
   const { state, dispatch } = useWorkspace();
-  const { kinds, toggleSidebar, editSpace, openArchive } = useShell();
+  const { kinds, kindsReady, toggleSidebar, editSpace, openArchive } = useShell();
   const { space, tab: focused, panes } = useCurrent();
   const actions = useActions();
   const { state: mesh } = useMesh();
@@ -44,10 +44,11 @@ export function CommandPalette({
     () =>
       buildQuickItems(query, {
         kinds,
+        kindsReady,
         devices: mesh.devices,
         workspace: { state, spaceId, focusedId, paneIds },
       }),
-    [query, kinds, mesh.devices, state, spaceId, focusedId, paneIds],
+    [query, kinds, kindsReady, mesh.devices, state, spaceId, focusedId, paneIds],
   );
 
   const choose = async (item: QuickItem): Promise<void> => {

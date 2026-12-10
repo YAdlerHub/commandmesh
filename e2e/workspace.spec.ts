@@ -19,6 +19,9 @@ async function openViaBar(page: Page, text: string): Promise<void> {
   await page.keyboard.press('Control+k');
   await expect(page.getByTestId('palette-input')).toBeFocused();
   await page.keyboard.type(text);
+  // Enter takes the first option, so wait until it is the one asked for. What can be opened depends
+  // on the daemon's answer to the health check, which a slow machine may not have received yet.
+  await expect(page.getByTestId('palette-item').first()).toContainText(new RegExp(text, 'i'));
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('command-palette')).toHaveCount(0);
   // The tab row appears a moment before the address changes; act only once the tab is really open.
