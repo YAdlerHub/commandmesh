@@ -18,7 +18,8 @@
  *   /stubborn      ignores a request to stop
  *   /env NAME      says the value of an environment variable it was started with
  *   anything else  echoes it back
- * Set FAKE_AGENT_AUTH=1 to make it require a sign-in first (method id "fake-login").
+ * Start it with --needs-sign-in (or set FAKE_AGENT_AUTH=1) to make it require a sign-in first
+ * (method id "fake-login").
  */
 import { Readable, Writable } from 'node:stream';
 import {
@@ -30,7 +31,8 @@ import {
   type SessionUpdate,
 } from '@agentclientprotocol/sdk';
 
-const needsSignIn = process.env['FAKE_AGENT_AUTH'] === '1';
+const needsSignIn =
+  process.env['FAKE_AGENT_AUTH'] === '1' || process.argv.includes('--needs-sign-in');
 let signedIn = !needsSignIn;
 let sessionCounter = 0;
 let turnCounter = 0;

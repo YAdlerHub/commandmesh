@@ -168,34 +168,38 @@ export type PlanEntry = z.infer<typeof PlanEntrySchema>;
 
 const ItemId = z.string().min(1).max(200);
 
+export const ToolItemSchema = z.object({
+  kind: z.literal('tool'),
+  id: ItemId,
+  title: z.string(),
+  tool: ToolKindSchema,
+  status: ToolStatusSchema,
+  content: z.array(ToolContentSchema),
+  locations: z.array(ToolLocationSchema),
+  /** What the agent passed the tool, as compact JSON, cut when long. Null when it sent none. */
+  input: z.string().nullable(),
+});
+
+export const PermissionItemSchema = z.object({
+  kind: z.literal('permission'),
+  id: ItemId,
+  /** The tool call this approval is about. */
+  toolCallId: z.string(),
+  title: z.string(),
+  tool: ToolKindSchema,
+  input: z.string().nullable(),
+  options: z.array(PermissionOptionSchema),
+  status: z.enum(['pending', 'selected', 'cancelled']),
+  /** The option that was chosen, once it was. */
+  optionId: z.string().nullable(),
+});
+
 export const AgentItemSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('user'), id: ItemId, text: z.string(), truncated: z.boolean() }),
   z.object({ kind: z.literal('agent'), id: ItemId, text: z.string(), truncated: z.boolean() }),
   z.object({ kind: z.literal('thought'), id: ItemId, text: z.string(), truncated: z.boolean() }),
-  z.object({
-    kind: z.literal('tool'),
-    id: ItemId,
-    title: z.string(),
-    tool: ToolKindSchema,
-    status: ToolStatusSchema,
-    content: z.array(ToolContentSchema),
-    locations: z.array(ToolLocationSchema),
-    /** What the agent passed the tool, as compact JSON, cut when long. Null when it sent none. */
-    input: z.string().nullable(),
-  }),
-  z.object({
-    kind: z.literal('permission'),
-    id: ItemId,
-    /** The tool call this approval is about. */
-    toolCallId: z.string(),
-    title: z.string(),
-    tool: ToolKindSchema,
-    input: z.string().nullable(),
-    options: z.array(PermissionOptionSchema),
-    status: z.enum(['pending', 'selected', 'cancelled']),
-    /** The option that was chosen, once it was. */
-    optionId: z.string().nullable(),
-  }),
+  ToolItemSchema,
+  PermissionItemSchema,
   z.object({
     kind: z.literal('notice'),
     id: ItemId,
@@ -204,8 +208,8 @@ export const AgentItemSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 export type AgentItem = z.infer<typeof AgentItemSchema>;
-export type PermissionItem = Extract<AgentItem, { kind: 'permission' }>;
-export type ToolItem = Extract<AgentItem, { kind: 'tool' }>;
+export type PermissionItem = z.infer<typeof PermissionItemSchema>;
+export type ToolItem = z.infer<typeof ToolItemSchema>;
 
 export const AgentSessionSchema = z.object({
   id: z.uuid(),
