@@ -375,9 +375,13 @@ done`, kill them after) and `E2E_SLOW_SAVE=700` (delays every workspace save). A
   you are modelling. Code that is tested with an injected `platform` must use `posix.delimiter` /
   `win32.delimiter` (it did not, and the Windows CI job found it: `findExecutable` split a POSIX
   `PATH` on `;`). A Linux host cannot catch this; only the Windows job can.
-- **Windows cannot remove a folder a process still holds** (`EBUSY`). Tests that start child processes in
-  a temp folder must wait for those processes to exit before `rmSync`, and use
-  `maxRetries`/`retryDelay`. `AgentService.processIds()` exists for exactly this.
+- **On Windows a folder stays locked for a moment after the process that used it has exited**
+  (`EBUSY`), and **only the asynchronous `fs/promises.rm` retries that error; `rmSync` throws at
+  once**, however large `maxRetries` is. Found the hard way: the agent tests' teardown failed on the
+  Windows job for three CI rounds, with no agent alive, an empty folder, and PowerShell's `Remove-Item`
+  removing it a moment later. In any test that starts a child process in a temp folder, wait for the
+  process to exit and then `await rm(folder, { recursive: true, force: true, maxRetries: 20,
+retryDelay: 100 })`. `AgentService.processIds()` exists for the wait.
 - **Read the check-run annotations** (`gh api repos/YAdlerHub/commandmesh/check-runs/<id>/annotations`):
   failing vitest tests on CI show up there with the file, line and message even though the Actions log
   is not readable. The check-run id comes from the check-runs listing (`.id`).
