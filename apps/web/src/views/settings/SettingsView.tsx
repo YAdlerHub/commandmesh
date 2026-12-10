@@ -126,7 +126,7 @@ function ShortcutsPanel() {
               {displayKeys(s.does)}
               {s.reach === 'desktop' && (
                 <span
-                  className="ml-2 rounded border border-line px-1.5 py-px text-[11px] text-muted"
+                  className="ml-2 inline-block whitespace-nowrap rounded border border-line px-1.5 py-px text-[11px] text-muted"
                   title="A web browser keeps this key for itself, so only the desktop app receives it."
                 >
                   Desktop app only
