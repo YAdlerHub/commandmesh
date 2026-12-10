@@ -173,8 +173,9 @@ test.describe('a coding agent tab', () => {
 
     await say(page, '/edit a.txt');
     await expect(approval(page)).toHaveAttribute('data-status', 'pending');
-    // The person keeps typing and pressing Enter; the focus never moved to an answer button.
-    await composer(page).click();
+    // The person keeps typing and pressing Enter. The focus was in the message box when the approval
+    // appeared and must still be there: nothing may take it (no click here, on purpose).
+    await expect(composer(page)).toBeFocused();
     await page.keyboard.type('yes please');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
@@ -186,6 +187,30 @@ test.describe('a coding agent tab', () => {
     await approval(page).getByRole('button', { name: 'Reject' }).focus();
     await page.keyboard.press('Enter');
     await expect(approval(page)).toHaveAttribute('data-status', 'selected');
+  });
+
+  test('picks up where it left off after the live connection drops', async ({ page, budget }) => {
+    // The first live connection of the page is cut, the way a network change would cut it. The page
+    // must read the session again, reconnect, and show what the agent did in the meantime.
+    budget.allow(/requestfailed: GET .*\/api\/v1\/agent\/sessions\/[0-9a-f-]{36}\/events/);
+    budget.allow(/Failed to load resource: net::ERR_CONNECTION_RESET/);
+    let cuts = 0;
+    await page.route(/\/api\/v1\/agent\/sessions\/[0-9a-f-]{36}\/events/, async (route) => {
+      if (cuts === 0) {
+        cuts += 1;
+        await route.abort('connectionreset');
+      } else {
+        await route.continue();
+      }
+    });
+    await addFakeAgent();
+    await signIn(page);
+    await startAgent(page, 'Fake agent', tempDir('aeos-agent-'));
+    expect(cuts).toBe(1);
+
+    await say(page, 'hello after the drop');
+    await expect(page.getByTestId('agent-said')).toHaveText('You said: hello after the drop');
+    await expect(page.getByTestId('agent-status')).toHaveText('Ready');
   });
 
   test('a reload keeps the session and its waiting approval, which can still be answered', async ({
