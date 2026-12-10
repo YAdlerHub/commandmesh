@@ -17,6 +17,8 @@ const PATHS = {
   hub: 'M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2Z',
   session:
     'M3 3.5h10a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H8L5 13V10.5H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM5.5 6h5M5.5 8h3',
+  agent:
+    'M3.5 6h9a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM8 6V3.5M8 2.5h.01M6 9.5h.01M10 9.5h.01',
   workflows: 'M3 3h4v3H3ZM9 10h4v3H9ZM5 6v2.5h6V10',
   tasks: 'M3 4l1.5 1.5L7 3M9 4.5h4.5M3 9.5 4.5 11 7 8.5M9 10h4.5',
   memory:
@@ -38,6 +40,9 @@ const PATHS = {
 } as const;
 
 export type IconName = keyof typeof PATHS;
+
+/** True when the shell draws a real icon for this name (anything else falls back to a "?"). */
+export const hasIcon = (name: string): boolean => name in PATHS && name !== 'unknown';
 
 export function Icon({
   name,

@@ -164,6 +164,8 @@ test.describe('a coding agent tab', () => {
     await expect(page.getByTestId('stop-reason')).toHaveText('Last turn ended: cancelled');
     await expect(page.getByTestId('diff')).toHaveCount(0);
     await expect(approval(page).getByRole('button')).toHaveCount(0);
+    // The tool call the approval was for is not left saying it is waiting.
+    await expect(page.getByTestId('tool-call')).toContainText('Not finished');
   });
 
   test('Enter in the message box can never answer an approval', async ({ page }) => {
@@ -359,9 +361,9 @@ test.describe('the Hub', () => {
   test('lists agent sessions, shows which are waiting for you, and opens or ends them', async ({
     page,
   }) => {
-    await addFakeAgent();
+    await addFakeAgent('Reviewer');
     await signIn(page);
-    await startAgent(page, 'Fake agent', tempDir('aeos-agent-'));
+    await startAgent(page, 'Reviewer', tempDir('aeos-agent-'));
     await say(page, '/edit pending.txt');
     await expect(approval(page)).toHaveAttribute('data-status', 'pending');
     await saved(page);
@@ -369,12 +371,15 @@ test.describe('the Hub', () => {
     await page.goto('/open/hub');
     const list = page.getByTestId('agent-list');
     await expect(list).toBeVisible();
+    // The row carries the name the person gave the agent, so two sessions can be told apart, and
+    // what the agent calls itself.
+    await expect(list).toContainText('Reviewer');
     await expect(list).toContainText('Fake agent 1.0.0');
     await expect(list).toContainText('Waiting for your approval');
     await expect(list.getByText('1 to approve')).toBeVisible();
 
     // Opening it goes to the tab that already shows it, with the approval still waiting.
-    await list.getByRole('button', { name: /Fake agent 1.0.0/ }).click();
+    await list.getByRole('button', { name: /^Reviewer · / }).click();
     await expect(page.getByTestId('agent-session')).toBeVisible();
     await expect(approval(page)).toHaveAttribute('data-status', 'pending');
 

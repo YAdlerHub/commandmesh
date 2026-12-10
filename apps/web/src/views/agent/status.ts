@@ -31,7 +31,23 @@ export const TOOL_STATUS_LABEL: Readonly<Record<ToolStatus, string>> = {
   failed: 'Failed',
 };
 
-export function toolTone(status: ToolStatus): 'neutral' | 'info' | 'ok' | 'danger' {
+/**
+ * What to call a tool call. One the agent never finished, in a turn that is over (the person pressed
+ * Stop, or the agent went away), is "Not finished": saying "Waiting" there would promise something
+ * is still coming, and "Failed" would claim the tool went wrong.
+ */
+export function toolLabel(status: ToolStatus, turnOver: boolean): string {
+  return turnOver && (status === 'pending' || status === 'in_progress')
+    ? 'Not finished'
+    : TOOL_STATUS_LABEL[status];
+}
+
+export function toolTone(
+  status: ToolStatus,
+  turnOver = false,
+): 'neutral' | 'info' | 'ok' | 'danger' {
+  // A call its turn left unfinished is shown quietly, like "Waiting"; a result keeps its colour.
+  if (turnOver && (status === 'pending' || status === 'in_progress')) return 'neutral';
   switch (status) {
     case 'pending':
       return 'neutral';

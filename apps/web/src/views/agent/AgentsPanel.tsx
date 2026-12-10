@@ -107,9 +107,10 @@ export function AgentsPanel() {
                 onClick={() => open(s)}
               >
                 <span className="block truncate font-mono">
-                  {s.agentName ?? s.agentLabel} · {s.cwd}
+                  {s.agentLabel} · {s.cwd}
                 </span>
                 <span className="block truncate text-muted">
+                  {s.agentName ? `${s.agentName} · ` : ''}
                   {sessionLine(s)} · started {formatRelative(s.createdAt, now)}
                 </span>
               </button>

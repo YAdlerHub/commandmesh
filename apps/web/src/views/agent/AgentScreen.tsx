@@ -152,7 +152,9 @@ export function AgentScreen({ sessionId }: { sessionId: string }) {
               : 'Ask the agent to do something. Enter sends, Shift+Enter adds a line.'}
           </div>
         ) : (
-          current.items.map((item) => <ItemView key={item.id} sessionId={sessionId} item={item} />)
+          current.items.map((item) => (
+            <ItemView key={item.id} sessionId={sessionId} item={item} turnOver={!running} />
+          ))
         )}
       </div>
       <p className="sr-only" role="status" aria-live="polite" data-testid="agent-announce">

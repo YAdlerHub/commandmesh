@@ -5,7 +5,7 @@ import { errorMessage } from '../../lib/api.ts';
 import { agentApi } from '../../lib/agent/api.ts';
 import { diffText } from '../../lib/diff.ts';
 import { MessageText } from '../hub/MessageList.tsx';
-import { TOOL_KIND_LABEL, TOOL_STATUS_LABEL, optionVariant, toolTone } from './status.ts';
+import { TOOL_KIND_LABEL, optionVariant, toolLabel, toolTone } from './status.ts';
 
 /** The agent's own words. Text only: nothing it writes is read as markup. */
 function Said({ item }: { item: Extract<AgentItem, { kind: 'agent' }> }) {
@@ -125,7 +125,7 @@ export function DiffBlock({
   );
 }
 
-function ToolCard({ item }: { item: ToolItem }) {
+function ToolCard({ item, turnOver }: { item: ToolItem; turnOver: boolean }) {
   return (
     <article
       className="border-b border-line px-4 py-2"
@@ -138,7 +138,7 @@ function ToolCard({ item }: { item: ToolItem }) {
         <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-titanium">
           {item.title}
         </span>
-        <Badge tone={toolTone(item.status)}>{TOOL_STATUS_LABEL[item.status]}</Badge>
+        <Badge tone={toolTone(item.status, turnOver)}>{toolLabel(item.status, turnOver)}</Badge>
       </header>
       {item.locations.length > 0 && (
         <p className="m-0 mt-1 truncate font-mono text-[11px] text-muted">
@@ -267,9 +267,12 @@ function ApprovalCard({ sessionId, item }: { sessionId: string; item: Permission
 export const ItemView = memo(function ItemView({
   sessionId,
   item,
+  turnOver,
 }: {
   sessionId: string;
   item: AgentItem;
+  /** No turn is running: a tool call that is still pending will not be finished by this turn. */
+  turnOver: boolean;
 }) {
   switch (item.kind) {
     case 'user':
@@ -279,7 +282,7 @@ export const ItemView = memo(function ItemView({
     case 'thought':
       return <Thought item={item} />;
     case 'tool':
-      return <ToolCard item={item} />;
+      return <ToolCard item={item} turnOver={turnOver} />;
     case 'permission':
       return <ApprovalCard sessionId={sessionId} item={item} />;
     case 'notice':

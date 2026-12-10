@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { isLive, optionVariant, parseArgs, sessionLine, toolTone } from './status.ts';
+import { isLive, optionVariant, parseArgs, sessionLine, toolLabel, toolTone } from './status.ts';
 
 describe('agent view helpers', () => {
+  it('does not promise a tool call that its turn can no longer finish', () => {
+    expect(toolLabel('pending', false)).toBe('Waiting');
+    expect(toolLabel('in_progress', false)).toBe('Working');
+    expect(toolLabel('pending', true)).toBe('Not finished');
+    expect(toolLabel('in_progress', true)).toBe('Not finished');
+    // A result the agent reported stays what it reported, whatever the turn did after.
+    expect(toolLabel('completed', true)).toBe('Done');
+    expect(toolLabel('failed', true)).toBe('Failed');
+    // And keeps its colour: a finished tool call is not greyed out because the turn ended.
+    expect(toolTone('completed', true)).toBe('ok');
+    expect(toolTone('failed', true)).toBe('danger');
+    expect(toolTone('in_progress', true)).toBe('neutral');
+    expect(toolTone('in_progress', false)).toBe('info');
+  });
+
   it('knows which sessions still have an agent behind them', () => {
     expect(
       ['starting', 'auth_required', 'authenticating', 'ready', 'running'].every((s) =>
