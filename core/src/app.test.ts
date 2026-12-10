@@ -27,7 +27,7 @@ describe('GET /api/v1/health', () => {
     // this test pins the modules that do not depend on the machine.
     const app = await buildApp({ terminal: { pty: null } });
     const body = HealthSchema.parse((await app.inject({ url: HEALTH_PATH })).json());
-    expect(body.capabilities).toEqual(['mesh', 'hub']);
+    expect(body.capabilities).toEqual(['mesh', 'hub', 'agent']);
     await app.close();
     const bare = await buildApp({ capabilities: [] });
     expect(
@@ -42,7 +42,7 @@ describe('GET /api/v1/health', () => {
     const app = await buildApp({ now: () => new Date(t), terminal: { pty: null } });
     t += 5_000;
     const body = HealthSchema.parse((await app.inject({ url: HEALTH_PATH })).json());
-    expect(body.capabilities).toEqual(['mesh', 'hub']);
+    expect(body.capabilities).toEqual(['mesh', 'hub', 'agent']);
     expect(body.startedAt).toBe('2026-01-01T00:00:00.000Z');
     expect(body.uptimeSeconds).toBe(5);
     await app.close();

@@ -115,11 +115,11 @@ describe('terminals through the daemon (stand-in pseudo-terminal)', () => {
   it('advertises the capability only when a pseudo-terminal library is available', async () => {
     const withPty = await start({ pty: fakeModule });
     const health = await call<{ capabilities: string[] }>(withPty.origin, 'GET', '/api/v1/health');
-    expect(health.json.capabilities).toEqual(['mesh', 'hub', 'terminal']);
+    expect(health.json.capabilities).toEqual(['mesh', 'hub', 'agent', 'terminal']);
 
     const without = await start({ pty: null });
     const bare = await call<{ capabilities: string[] }>(without.origin, 'GET', '/api/v1/health');
-    expect(bare.json.capabilities).toEqual(['mesh', 'hub']);
+    expect(bare.json.capabilities).toEqual(['mesh', 'hub', 'agent']);
     // And the routes do not exist: nothing pretends.
     expect((await call(without.origin, 'GET', TERMINAL_API.sessions)).status).toBe(404);
   });

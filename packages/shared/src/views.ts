@@ -14,6 +14,8 @@ export const CapabilitySchema = z.enum([
   'utilities',
   /** Terminals on the daemon's own machine (a pseudo-terminal library that loaded). */
   'terminal',
+  /** Coding agents that speak the Agent Client Protocol, run by the daemon as child processes. */
+  'agent',
 ]);
 export type Capability = z.infer<typeof CapabilitySchema>;
 

@@ -121,6 +121,21 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 4,
+    name: 'agent-definitions',
+    // Agents the owner added (a command and its arguments). Built-in agents are not stored.
+    // Agent sessions themselves are not stored: they live as long as the process they run.
+    sql: `
+      CREATE TABLE agent_definitions (
+        id         TEXT PRIMARY KEY,
+        label      TEXT NOT NULL,
+        command    TEXT NOT NULL,
+        args_json  TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 export function openDb(file: string): Db {

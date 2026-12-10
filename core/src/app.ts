@@ -11,6 +11,10 @@ import { loadOrCreateOwnerToken, resolveDataDir } from './config.js';
 import { openDb } from './db.js';
 import { HubService } from './hub/service.js';
 import { registerHubRoutes } from './hub/routes.js';
+import { AgentRegistry } from './agent/registry.js';
+import { registerAgentRoutes } from './agent/routes.js';
+import { AgentService, type AgentServiceOptions } from './agent/service.js';
+import { realLaunchDeps, type LaunchDeps } from './agent/launch.js';
 import { loadPty, type PtyModule } from './terminal/pty.js';
 import { registerTerminalRoutes } from './terminal/routes.js';
 import { TerminalService, type TerminalServiceOptions } from './terminal/service.js';
@@ -59,6 +63,11 @@ export interface BuildAppOptions {
    * or pass `null` for a daemon that cannot host terminals (they are then not advertised).
    */
   terminal?: { pty?: PtyModule | null } & Partial<Omit<TerminalServiceOptions, 'pty'>>;
+  /**
+   * Coding agents (ACP). `launchDeps` changes how programs are found on this machine (tests);
+   * the rest tunes the service.
+   */
+  agent?: { launchDeps?: Partial<LaunchDeps> } & Partial<Omit<AgentServiceOptions, 'registry'>>;
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -71,7 +80,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // that loaded on this machine.
   const capabilities = [
     ...(options.capabilities ??
-      (['mesh', 'hub', ...(terminalService ? ['terminal'] : [])] as const)),
+      (['mesh', 'hub', 'agent', ...(terminalService ? ['terminal'] : [])] as const)),
   ];
 
   const dataDir = options.dataDir ?? resolveDataDir();
@@ -109,11 +118,16 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       : {}),
   });
 
+  const { launchDeps, ...agentOptions } = options.agent ?? {};
+  const agentRegistry = new AgentRegistry(db, () => ({ ...realLaunchDeps(), ...launchDeps }), now);
+  const agentService = new AgentService({ registry: agentRegistry, now, ...agentOptions });
+
   const app = Fastify({ logger: options.logger ?? false });
   app.decorate('ownerToken', ownerToken);
   app.decorate('meshHub', hub);
   app.addHook('onClose', async () => {
     terminalService?.close();
+    agentService.close();
     await hubService.close();
     hub.close();
     db.close();
@@ -169,6 +183,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerMeshRoutes(app, { hub, auth, policy, pairLimiter: new AttemptLimiter(5, 60_000) });
   registerHubRoutes(app, { service: hubService, store: hubStore, auth });
   if (terminalService) registerTerminalRoutes(app, { service: terminalService, auth, policy });
+  registerAgentRoutes(app, { service: agentService, registry: agentRegistry, auth });
   registerWorkspaceRoutes(app, { store: new WorkspaceStore(db, now), auth });
 
   const webDir = options.webDir;

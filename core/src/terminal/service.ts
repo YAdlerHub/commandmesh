@@ -7,9 +7,11 @@ import {
   type TerminalSession,
 } from '@aetheros/shared';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, isAbsolute, join } from 'node:path';
+import { basename } from 'node:path';
+import { withoutDaemonSettings } from '../child-env.js';
+import { FolderError, resolveFolder } from '../folder.js';
 import type { PtyModule, PtyProcess } from './pty.js';
 import { detectShells, type ShellChoice, type ShellDeps } from './shells.js';
 
@@ -55,12 +57,7 @@ interface Entry {
 
 /** The daemon's own settings must not leak into what a person runs in a terminal. */
 export function terminalEnv(env: NodeJS.ProcessEnv): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(env)) {
-    if (value === undefined) continue;
-    if (key.startsWith('AETHEROS_') || key === 'ELECTRON_RUN_AS_NODE') continue;
-    out[key] = value;
-  }
+  const out = withoutDaemonSettings(env);
   out['TERM'] = 'xterm-256color';
   out['COLORTERM'] = 'truecolor';
   return out;
@@ -255,21 +252,12 @@ export class TerminalService {
   }
 
   private resolveCwd(requested: string | undefined): string {
-    if (requested === undefined) return this.home;
-    const cwd = requested === '~' ? this.home : requested.replace(/^~[\\/]/, `${this.home}/`);
-    if (!isAbsolute(cwd) && !/^[A-Za-z]:[\\/]/.test(cwd)) {
-      throw new TerminalError(
-        400,
-        'invalid_cwd',
-        'Use a full folder path, such as /home/me/project.',
-      );
-    }
     try {
-      if (!statSync(cwd).isDirectory()) throw new Error('not a folder');
-    } catch {
-      throw new TerminalError(400, 'invalid_cwd', `${join(cwd)} is not a folder that exists.`);
+      return resolveFolder(requested, this.home);
+    } catch (error) {
+      if (error instanceof FolderError) throw new TerminalError(400, 'invalid_cwd', error.message);
+      throw error;
     }
-    return cwd;
   }
 
   private output(entry: Entry, data: string): void {
