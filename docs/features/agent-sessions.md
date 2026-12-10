@@ -158,22 +158,22 @@ agent in the recording is the stand-in described above, and the captions say so.
 | [clip-07-signin.gif](media/agent/clip-07-signin.gif) | An agent that needs a sign-in, and goes on after it                         |
 | [clip-08-hub.gif](media/agent/clip-08-hub.gif)       | The Hub list with "1 to approve", a reload, answering later, End asks first |
 
-| Screenshot                                                               | What it shows                                      |
-| ------------------------------------------------------------------------ | -------------------------------------------------- |
-| [01-start.png](media/agent/01-start.png)                                 | The start form: Gemini CLI and Claude, not found   |
-| [02-added.png](media/agent/02-added.png)                                 | An agent of your own, added                        |
-| [03-ready.png](media/agent/03-ready.png)                                 | A running session                                  |
-| [04-reply.png](media/agent/04-reply.png)                                 | A streamed reply                                   |
-| [05-waiting.png](media/agent/05-waiting.png)                             | An approval card: "Needs your answer"              |
-| [06-allowed-diff.png](media/agent/06-allowed-diff.png)                   | The diff after Allow once                          |
-| [07-command-waiting.png](media/agent/07-command-waiting.png)             | A command waiting, with its exact text             |
-| [08-rejected.png](media/agent/08-rejected.png)                           | "You chose: Reject"; the agent left it alone       |
-| [09-stopped.png](media/agent/09-stopped.png)                             | Cancelled by Stop; the tool call says Not finished |
-| [10-plan.png](media/agent/10-plan.png)                                   | A plan, all steps done                             |
-| [11-sign-in.png](media/agent/11-sign-in.png)                             | "Needs you to sign in" and a disabled message box  |
-| [12-hub-list.png](media/agent/12-hub-list.png)                           | Hub › Coding agents with the "1 to approve" badge  |
-| [13-answered-after-reload.png](media/agent/13-answered-after-reload.png) | The approval answered after a reload               |
-| [14-confirm-end.png](media/agent/14-confirm-end.png)                     | Ending a session asks first                        |
+| Screenshot                                                               | What it shows                                                             |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| [01-start.png](media/agent/01-start.png)                                 | The start form: Gemini CLI and Claude, not found                          |
+| [02-added.png](media/agent/02-added.png)                                 | The add-your-own form, with the stand-in agent already added and selected |
+| [03-ready.png](media/agent/03-ready.png)                                 | A running session                                                         |
+| [04-reply.png](media/agent/04-reply.png)                                 | A streamed reply                                                          |
+| [05-waiting.png](media/agent/05-waiting.png)                             | An approval card: "Needs your answer"                                     |
+| [06-allowed-diff.png](media/agent/06-allowed-diff.png)                   | The diff after Allow once                                                 |
+| [07-command-waiting.png](media/agent/07-command-waiting.png)             | A command waiting, with its exact text                                    |
+| [08-rejected.png](media/agent/08-rejected.png)                           | "You chose: Reject"; the agent left it alone                              |
+| [09-stopped.png](media/agent/09-stopped.png)                             | Cancelled by Stop; the tool call says Not finished                        |
+| [10-plan.png](media/agent/10-plan.png)                                   | A plan, all steps done                                                    |
+| [11-sign-in.png](media/agent/11-sign-in.png)                             | "Needs you to sign in" and a disabled message box                         |
+| [12-hub-list.png](media/agent/12-hub-list.png)                           | Hub › Coding agents with the "1 to approve" badge                         |
+| [13-answered-after-reload.png](media/agent/13-answered-after-reload.png) | The approval answered after a reload                                      |
+| [14-confirm-end.png](media/agent/14-confirm-end.png)                     | Ending a session asks first                                               |
 
 ## Honest limitations
 
