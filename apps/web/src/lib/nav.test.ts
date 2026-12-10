@@ -12,6 +12,7 @@ describe('resolveKinds', () => {
       'mesh',
       'utilities',
       'session',
+      'terminal',
       'settings',
     ]);
   });
@@ -37,6 +38,15 @@ describe('resolveKinds', () => {
     expect(chat(['hub'], ['session'])).toMatchObject({ available: true, multiple: true });
     expect(chat(['mesh'], ['session'])?.available).toBe(false);
     expect(chat(['hub'], [])?.available).toBe(false);
+  });
+
+  it('a terminal needs its own capability (not just the hub) and opens a new tab each time', () => {
+    const terminal = (caps: Parameters<typeof resolveKinds>[0], impl: string[]) =>
+      resolveKinds(caps, new Set(impl)).find((k) => k.id === 'terminal');
+    expect(terminal(['terminal'], ['terminal'])).toMatchObject({ available: true, multiple: true });
+    // A daemon whose PTY library did not load does not advertise it, so the kind is unavailable.
+    expect(terminal(['hub', 'mesh'], ['terminal'])?.available).toBe(false);
+    expect(terminal(['terminal'], [])?.available).toBe(false);
   });
 
   it('settings needs no daemon capability, only the module', () => {

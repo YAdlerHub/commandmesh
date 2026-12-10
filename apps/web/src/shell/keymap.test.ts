@@ -69,6 +69,7 @@ describe('the table', () => {
   it('writes each shortcut the way it appears in Settings', () => {
     const text = Object.fromEntries(SHORTCUTS.map((s) => [s.id, shortcutKeys(s)]));
     expect(text['palette']).toBe('Mod+K');
+    expect(text['palette-terminal']).toBe('Alt+K');
     expect(text['palette-desktop']).toBe('Mod+T / Mod+L');
     expect(text['tab-step']).toBe('Alt+↑ / Alt+↓');
     expect(text['space-step']).toBe('Alt+Shift+← / Alt+Shift+→');
@@ -175,6 +176,43 @@ describe('matchShortcut', () => {
     expect(matchShortcut(press('k', { ctrlKey: true }), typing)).toEqual({ type: 'palette' });
     expect(matchShortcut(press('b', { ctrlKey: true }), typing)).toEqual({
       type: 'toggle-sidebar',
+    });
+  });
+
+  it('gives a focused terminal every key except the shortcuts made for it', () => {
+    const term = { platform: 'other', terminal: true } as const;
+    // Ctrl+K, Ctrl+B, Ctrl+W, Ctrl+L, Ctrl+T and Ctrl+\\ all mean something to a shell.
+    for (const [key, code] of [
+      ['k', 'KeyK'],
+      ['b', 'KeyB'],
+      ['w', 'KeyW'],
+      ['l', 'KeyL'],
+      ['t', 'KeyT'],
+      ['\\', 'Backslash'],
+    ] as const) {
+      expect(matchShortcut(press(key, { ctrlKey: true, code }), term), `Ctrl+${key}`).toBeNull();
+    }
+    expect(matchShortcut(press('3', { ctrlKey: true }), term)).toBeNull();
+    expect(matchShortcut(press('Tab', { ctrlKey: true }), term)).toBeNull();
+    expect(matchShortcut(press('T', { ctrlKey: true, shiftKey: true }), term)).toBeNull();
+    // What stays: a way to the command bar, Alt+Up/Down, Alt+Shift+Left/Right and Alt+W.
+    expect(matchShortcut(press('k', { altKey: true, code: 'KeyK' }), term)).toEqual({
+      type: 'palette',
+    });
+    expect(matchShortcut(press('ArrowUp', { altKey: true }), term)).toEqual({
+      type: 'step-tab',
+      delta: -1,
+    });
+    expect(matchShortcut(press('ArrowRight', { altKey: true, shiftKey: true }), term)).toEqual({
+      type: 'step-space',
+      delta: 1,
+    });
+    expect(matchShortcut(press('w', { altKey: true, code: 'KeyW' }), term)).toEqual({
+      type: 'close-pane',
+    });
+    // Alt+K is also the command bar outside terminals.
+    expect(matchShortcut(press('k', { altKey: true, code: 'KeyK' }), other)).toEqual({
+      type: 'palette',
     });
   });
 

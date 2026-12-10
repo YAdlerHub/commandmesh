@@ -60,6 +60,12 @@ export interface Shortcut {
   reach: Reach;
   /** Not handled while a text box has focus (the key means something there). */
   unlessEditing?: boolean;
+  /**
+   * Still handled while a terminal has focus. A terminal hands every other key to the program in
+   * it (Ctrl+K, Ctrl+W, Ctrl+L and Ctrl+B all mean something to a shell), so only chords that no
+   * common shell program uses may be marked.
+   */
+  inTerminal?: boolean;
   /** Only on this platform; elsewhere another application or the system owns the chord. */
   only?: Platform;
   /** Null for entries the table lists but another part of the shell handles (a focused row, typing). */
@@ -77,6 +83,14 @@ export const SHORTCUTS: readonly Shortcut[] = [
     chords: [{ mod: true, key: ['k'], name: 'K' }],
     does: 'Open the command bar: search tabs, open a view, switch Space, run a command',
     reach: 'everywhere',
+    action: { type: 'palette' },
+  },
+  {
+    id: 'palette-terminal',
+    chords: [{ alt: true, code: 'KeyK', name: 'K' }],
+    does: 'Same as Mod+K, and the one that works inside a terminal (which keeps Ctrl+K for the shell)',
+    reach: 'everywhere',
+    inTerminal: true,
     action: { type: 'palette' },
   },
   {
@@ -105,6 +119,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     does: 'Go to the previous or next tab (Favorites, folders, Pinned, then Today)',
     reach: 'everywhere',
     unlessEditing: true,
+    inTerminal: true,
     action: (e) => ({ type: 'step-tab', delta: e.key === 'ArrowUp' ? -1 : 1 }),
   },
   {
@@ -116,6 +131,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     does: 'Go to the previous or next Space',
     reach: 'everywhere',
     unlessEditing: true,
+    inTerminal: true,
     action: (e) => ({ type: 'step-space', delta: e.key === 'ArrowLeft' ? -1 : 1 }),
   },
   {
@@ -131,6 +147,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     does: 'Close the focused pane of a split view (the tab stays open)',
     reach: 'everywhere',
     unlessEditing: true,
+    inTerminal: true,
     action: { type: 'close-pane' },
   },
   {
@@ -231,28 +248,34 @@ function chordMatches(chord: Chord, e: KeyEventLike, platform: Platform): boolea
   return chord.key?.some((k) => k.toLowerCase() === e.key.toLowerCase()) ?? false;
 }
 
-/**
- * The shortcut a key press is, or null. `editing` is true while a text box has focus, where keys
- * that mean something to the box are left alone.
- */
+export interface MatchOptions {
+  platform: Platform;
+  /** True while a text box has focus, where keys that mean something to the box are left alone. */
+  editing?: boolean;
+  /** True while a terminal has focus: it keeps every key except the shortcuts marked `inTerminal`. */
+  terminal?: boolean;
+}
+
+/** The shortcut a key press is, or null. */
 export function findShortcut(
   event: KeyEventLike,
-  { platform, editing = false }: { platform: Platform; editing?: boolean },
+  { platform, editing = false, terminal = false }: MatchOptions,
 ): Shortcut | null {
   for (const shortcut of SHORTCUTS) {
     if (shortcut.action === null) continue;
     if (shortcut.only && shortcut.only !== platform) continue;
-    if (editing && shortcut.unlessEditing) continue;
+    if (terminal) {
+      // The terminal's input is a text box to the browser, but the keys that matter here are the
+      // marked shortcuts, not the usual "leave text boxes alone" rule.
+      if (!shortcut.inTerminal) continue;
+    } else if (editing && shortcut.unlessEditing) continue;
     if (shortcut.chords.some((chord) => chordMatches(chord, event, platform))) return shortcut;
   }
   return null;
 }
 
 /** The shell action a key press means, or null. */
-export function matchShortcut(
-  event: KeyEventLike,
-  options: { platform: Platform; editing?: boolean },
-): ShortcutAction | null {
+export function matchShortcut(event: KeyEventLike, options: MatchOptions): ShortcutAction | null {
   const shortcut = findShortcut(event, options);
   if (!shortcut || shortcut.action === null) return null;
   return typeof shortcut.action === 'function' ? shortcut.action(event) : shortcut.action;

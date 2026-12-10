@@ -8,12 +8,16 @@ import { hubApi } from '../../lib/hub/api.ts';
 import { useResource, valueOf } from '../../lib/useResource.ts';
 import { useNow } from '../../lib/useNow.ts';
 import { useActions } from '../../shell/useActions.ts';
+import { useShell } from '../../shell/ShellContext.tsx';
 import { useWorkspace } from '../../shell/WorkspaceProvider.tsx';
+import { TerminalsPanel } from '../terminal/TerminalsPanel.tsx';
 import { ProvidersPanel } from './ProvidersPanel.tsx';
 import { PricesPanel, UsagePanel } from './UsagePanels.tsx';
 
 /** The AI & CLI Hub's home: conversations, provider credentials, prices and measured usage. */
 export function HubView() {
+  const { kinds } = useShell();
+  const hasTerminals = kinds.some((k) => k.id === 'terminal' && k.available);
   const providers = useResource(() => hubApi.providers());
   const sessions = useResource(() => hubApi.sessions());
   const prices = useResource(() => hubApi.prices());
@@ -58,6 +62,11 @@ export function HubView() {
           }
         />
       </div>
+      {hasTerminals && (
+        <div className="col-span-full">
+          <TerminalsPanel />
+        </div>
+      )}
       {providerList && (
         <ProvidersPanel
           providers={providerList}
@@ -140,7 +149,6 @@ function ConversationsPanel({
                 type="button"
                 className="min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 text-left text-titanium"
                 onClick={() => open(s)}
-                aria-label={`Open conversation ${s.title}`}
               >
                 <span className="block truncate font-medium">{s.title}</span>
                 <span className="block truncate text-muted">

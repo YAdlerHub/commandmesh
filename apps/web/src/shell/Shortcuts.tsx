@@ -16,6 +16,11 @@ function isEditing(target: EventTarget | null): boolean {
   );
 }
 
+/** Whether a key press is going into a terminal (see `inTerminal` in the key table). */
+function inTerminal(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('[data-terminal]') !== null;
+}
+
 /** Whether a modal dialog (the command bar, a form) is open and has the keyboard. */
 const modalOpen = (): boolean => document.querySelector('dialog[open]') !== null;
 
@@ -84,6 +89,7 @@ export function Shortcuts() {
       const action = matchShortcut(e, {
         platform: currentPlatform(),
         editing: isEditing(e.target),
+        terminal: inTerminal(e.target),
       });
       if (action && run(action)) e.preventDefault();
     };

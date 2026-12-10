@@ -200,7 +200,7 @@ test.describe('a conversation', () => {
     const list = page.getByTestId('conversation-list');
     await expect(list).toContainText('New chat · fake-llama:latest');
     await expect(list).toContainText('2 messages');
-    await list.getByRole('button', { name: /Open conversation/ }).click();
+    await list.getByRole('button', { name: /\d+ messages?/ }).click();
     await expect(page.getByTestId('conversation')).toBeVisible();
     await expect(page.getByTestId('tab-row')).toHaveCount(3); // the hub, and two chats
     await expect(replies(page).first()).toContainText('You said: first topic');
@@ -335,7 +335,7 @@ test.describe('cost and usage', () => {
     await prices.getByRole('button', { name: 'Save price' }).click();
     await expect(page.getByTestId('price-list')).toContainText('fake-opus');
 
-    await page.getByRole('button', { name: /Open conversation/ }).click();
+    await page.getByRole('button', { name: /\d+ messages?/ }).click();
     await say(page, 'priced now');
     await expect(replies(page).nth(1)).toHaveAttribute('data-status', 'complete');
     await expect(page.getByTestId('usage-line').nth(1)).toContainText('from your price');
@@ -394,5 +394,13 @@ test.describe('accessibility', () => {
     await page.getByRole('button', { name: 'Route', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Change route' })).toBeVisible();
     expect(await axe(page), 'route dialog').toEqual([]);
+    await page.keyboard.press('Escape');
+
+    // The hub again, now with a conversation in its list (its open button's name must contain what
+    // it shows).
+    await saved(page);
+    await page.goto('/open/hub');
+    await expect(page.getByTestId('conversation-list')).toContainText('messages');
+    expect(await axe(page), 'hub with a conversation').toEqual([]);
   });
 });

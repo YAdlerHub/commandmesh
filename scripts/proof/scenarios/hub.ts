@@ -234,7 +234,7 @@ const scenario: Scenario = {
     );
     const list = page.getByTestId('conversation-list');
     await ctx.click(
-      list.getByRole('button', { name: /Open conversation/ }).filter({ hasText: '6 messages' }),
+      list.getByRole('button', { name: /\d+ messages?/ }).filter({ hasText: '6 messages' }),
     );
     await expect(page.getByTestId('conversation')).toBeVisible();
     await say('And what is two plus two?');
@@ -258,7 +258,7 @@ const scenario: Scenario = {
     await ctx.shot('14-usage');
 
     await ctx.caption('5 · The conversations list: open any of them again');
-    await expect(list.getByRole('button', { name: /Open conversation/ })).toHaveCount(3);
+    await expect(list.getByRole('button', { name: /\d+ messages?/ })).toHaveCount(3);
     await ctx.pause(2200);
     await ctx.shot('15-conversations');
   },

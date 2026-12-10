@@ -4,6 +4,7 @@ import { HubView } from './hub/HubView.tsx';
 import { SessionView } from './hub/SessionView.tsx';
 import { MeshView } from './mesh/MeshView.tsx';
 import { SettingsView } from './settings/SettingsView.tsx';
+import { TerminalView } from './terminal/TerminalView.tsx';
 
 /** What a tab's view receives. The view reads and updates its own tab; the shell persists it. */
 export interface TabViewProps {
@@ -19,6 +20,7 @@ export interface TabViewProps {
 export const TAB_COMPONENTS: Readonly<Record<string, ComponentType<TabViewProps>>> = {
   hub: HubView,
   session: SessionView,
+  terminal: TerminalView,
   mesh: MeshView,
   settings: SettingsView,
 };

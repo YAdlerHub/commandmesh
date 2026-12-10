@@ -21,15 +21,26 @@ const SETTINGS = {
   summary: 'Daemon status, desktop app options and workspace preferences.',
 } as const;
 
-/** Tabs the AI & CLI Hub provides besides its home. They exist only when the daemon has the hub. */
+/**
+ * Tabs the AI & CLI Hub provides besides its home. Each exists only when the daemon reports the
+ * capability it needs (a terminal also needs the daemon to have loaded its PTY library).
+ */
 const HUB_KINDS = [
   {
     id: 'session',
     label: 'AI chat',
     summary: 'A conversation with a cloud or local model, with measured usage.',
     multiple: true,
+    needs: 'hub',
   },
-] as const;
+  {
+    id: 'terminal',
+    label: 'Terminal',
+    summary: 'A shell on the machine the daemon runs on. It keeps running when you close the page.',
+    multiple: true,
+    needs: 'terminal',
+  },
+] as const satisfies readonly (Omit<KindEntry, 'available'> & { needs: Capability })[];
 
 /**
  * Resolves what can be opened. A kind is enabled only when both halves exist, so a tab can never
@@ -43,7 +54,7 @@ export function resolveKinds(
   const reported = new Set<string>(capabilities ?? []);
   const entries: (Omit<KindEntry, 'available'> & { needs: Capability | null })[] = [
     ...VIEWS.map((v) => ({ id: v.id, label: v.label, summary: v.summary, needs: v.id })),
-    ...HUB_KINDS.map((k) => ({ ...k, needs: 'hub' as const })),
+    ...HUB_KINDS,
     { ...SETTINGS, needs: null },
   ];
   return entries.map(({ needs, ...entry }) => {
