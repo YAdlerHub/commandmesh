@@ -68,6 +68,59 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 3,
+    name: 'hub',
+    // Provider settings, the encrypted credential vault, owner-entered prices, and conversations.
+    sql: `
+      CREATE TABLE hub_providers (
+        provider_id TEXT PRIMARY KEY,
+        base_url    TEXT
+      );
+      CREATE TABLE hub_secrets (
+        provider_id TEXT PRIMARY KEY,
+        iv          BLOB NOT NULL,
+        tag         BLOB NOT NULL,
+        ciphertext  BLOB NOT NULL,
+        created_at  TEXT NOT NULL
+      );
+      CREATE TABLE hub_prices (
+        provider_id    TEXT NOT NULL,
+        model          TEXT NOT NULL,
+        input_per_m    REAL NOT NULL,
+        output_per_m   REAL NOT NULL,
+        cache_read_per_m REAL,
+        PRIMARY KEY (provider_id, model)
+      );
+      CREATE TABLE hub_sessions (
+        id         TEXT PRIMARY KEY,
+        title      TEXT NOT NULL,
+        route_json TEXT NOT NULL,
+        system     TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX hub_sessions_by_update ON hub_sessions (updated_at);
+      CREATE TABLE hub_messages (
+        id            TEXT PRIMARY KEY,
+        session_id    TEXT NOT NULL REFERENCES hub_sessions(id) ON DELETE CASCADE,
+        position      INTEGER NOT NULL,
+        role          TEXT NOT NULL,
+        content       TEXT NOT NULL,
+        status        TEXT NOT NULL,
+        provider_id   TEXT,
+        model         TEXT,
+        committed     INTEGER NOT NULL DEFAULT 0,
+        usage_json    TEXT,
+        cost_usd      REAL,
+        cost_source   TEXT,
+        fallbacks_json TEXT NOT NULL DEFAULT '[]',
+        error_json    TEXT,
+        created_at    TEXT NOT NULL,
+        UNIQUE (session_id, position)
+      );
+    `,
+  },
 ];
 
 export function openDb(file: string): Db {

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import fastifyCookie from '@fastify/cookie';
@@ -8,6 +9,10 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { createAuth } from './auth.js';
 import { loadOrCreateOwnerToken, resolveDataDir } from './config.js';
 import { openDb } from './db.js';
+import { HubService } from './hub/service.js';
+import { registerHubRoutes } from './hub/routes.js';
+import { HubStore } from './hub/store.js';
+import { Vault, VaultError, loadOrCreateVaultKey } from './hub/vault.js';
 import { MeshHub } from './mesh/hub.js';
 import { registerMeshRoutes } from './mesh/routes.js';
 import { registerWorkspaceRoutes } from './workspace/routes.js';
@@ -36,12 +41,22 @@ export interface BuildAppOptions {
   logger?: boolean;
   now?: () => Date;
   hub?: { pairingTtlMs?: number; heartbeatMs?: number; staleMs?: number };
+  /**
+   * The AI & CLI Hub's collaborators. `fetch` and `adapters` let tests stand in for the providers;
+   * `vaultKey` replaces the key file (tests, and in-memory daemons that must not write to disk).
+   */
+  ai?: {
+    fetch?: typeof fetch;
+    adapters?: ConstructorParameters<typeof HubService>[0]['adapters'];
+    vaultKey?: Buffer;
+    firstOutputTimeoutMs?: number;
+  };
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const now = options.now ?? (() => new Date());
   const startedAt = now();
-  const capabilities = [...(options.capabilities ?? (['mesh'] as const))];
+  const capabilities = [...(options.capabilities ?? (['mesh', 'hub'] as const))];
 
   const dataDir = options.dataDir ?? resolveDataDir();
   const ownerToken = options.ownerToken ?? loadOrCreateOwnerToken(dataDir);
@@ -50,13 +65,41 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const auth = createAuth(ownerToken, policy);
   const hub = new MeshHub({ db, now, ...options.hub });
 
+  // The vault key lives beside the database. A daemon with no database file (tests) gets a key that
+  // exists only in memory, so it never writes into the person's home directory.
+  let vaultKey: Buffer | null = options.ai?.vaultKey ?? null;
+  let vaultProblem: string | null = null;
+  if (!vaultKey) {
+    if (options.dbFile === ':memory:' && !options.dataDir) {
+      vaultKey = randomBytes(32);
+    } else {
+      try {
+        vaultKey = loadOrCreateVaultKey(dataDir);
+      } catch (error) {
+        if (!(error instanceof VaultError)) throw error;
+        vaultProblem = error.message;
+      }
+    }
+  }
+  const hubStore = new HubStore(db, now);
+  const hubService = new HubService({
+    store: hubStore,
+    vault: new Vault(db, vaultKey, vaultProblem, now),
+    now,
+    ...(options.ai?.fetch ? { fetch: options.ai.fetch } : {}),
+    ...(options.ai?.adapters ? { adapters: options.ai.adapters } : {}),
+    ...(options.ai?.firstOutputTimeoutMs
+      ? { firstOutputTimeoutMs: options.ai.firstOutputTimeoutMs }
+      : {}),
+  });
+
   const app = Fastify({ logger: options.logger ?? false });
   app.decorate('ownerToken', ownerToken);
   app.decorate('meshHub', hub);
-  app.addHook('onClose', (_instance, done) => {
+  app.addHook('onClose', async () => {
+    await hubService.close();
     hub.close();
     db.close();
-    done();
   });
 
   await app.register(fastifyCookie);
@@ -107,6 +150,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   registerMeshRoutes(app, { hub, auth, policy, pairLimiter: new AttemptLimiter(5, 60_000) });
+  registerHubRoutes(app, { service: hubService, store: hubStore, auth });
   registerWorkspaceRoutes(app, { store: new WorkspaceStore(db, now), auth });
 
   const webDir = options.webDir;

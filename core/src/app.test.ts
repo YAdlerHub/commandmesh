@@ -25,7 +25,7 @@ describe('GET /api/v1/health', () => {
   it('advertises exactly the modules compiled in (mesh in P1), and can be overridden', async () => {
     const app = await buildApp();
     const body = HealthSchema.parse((await app.inject({ url: HEALTH_PATH })).json());
-    expect(body.capabilities).toEqual(['mesh']);
+    expect(body.capabilities).toEqual(['mesh', 'hub']);
     await app.close();
     const bare = await buildApp({ capabilities: [] });
     expect(
@@ -40,7 +40,7 @@ describe('GET /api/v1/health', () => {
     const app = await buildApp({ now: () => new Date(t) });
     t += 5_000;
     const body = HealthSchema.parse((await app.inject({ url: HEALTH_PATH })).json());
-    expect(body.capabilities).toEqual(['mesh']);
+    expect(body.capabilities).toEqual(['mesh', 'hub']);
     expect(body.startedAt).toBe('2026-01-01T00:00:00.000Z');
     expect(body.uptimeSeconds).toBe(5);
     await app.close();
