@@ -12,7 +12,8 @@ and `docs/features/<slug>.md` written. Nothing is marked done on the strength of
 | S0    | Research record: Arc UX, landscape, licence register, ADR 0001            | **Done**    |
 | S1    | Tessera shell: Spaces, tiers, tabs, command bar, daemon workspace API     | **Built**   |
 | S2    | Split view, drag-and-drop, pinned folders, full keyboard map              | **Built**   |
-| P3    | View 1: AI & CLI Hub (ACP client, provider router, PTY tabs, telemetry)   | Not started |
+| S4a   | Hub: provider keys, streaming chat tabs, routing, measured usage          | **Built**   |
+| P3    | View 1: AI & CLI Hub (ACP client, provider router, PTY tabs, telemetry)   | In progress |
 | P4    | View 3: Task board                                                        | Not started |
 | P5    | View 2: Workflow canvas                                                   | Not started |
 | P6    | View 4: Memory, wiki and knowledge graph                                  | Not started |
@@ -32,6 +33,15 @@ sends real X key events to the Electron window, and a recorded, asserted proof. 
 dragging, other browsers, and key delivery on Windows and macOS, where the browser-reserved chords
 (`Ctrl+W`, `Ctrl+Tab`, `Ctrl+1…9`) have only been tried through an X server. See
 `docs/features/interaction.md`.
+
+S4a (the first part of P3) is **Built**, not Done: an encrypted key vault, five model providers, chat
+tabs whose replies run inside the daemon, a router that may fall back only before any text has been
+shown, and token counts that are only ever what a provider reported. It is verified against local
+stand-ins for the providers' streaming formats (unit, integration through the real daemon, 12 browser
+e2e with axe, a recorded and asserted proof). **No live provider has been tried**, there is no key
+here, and the vault key lives on the same disk as the vault. Still to come in P3: persistent PTY
+terminal tabs (S4b), ACP agent sessions with approvals (S4c), diffs, Git/PR controls and remote
+execution through nodes (S4d/e). See `docs/features/hub-chat.md`.
 
 P2 is **Built**, not Done: it is verified on Linux, and Windows CI builds both installers, installs
 them silently and smoke-launches the installed app. Still outstanding is trying it on a real Windows

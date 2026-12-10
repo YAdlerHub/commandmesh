@@ -1,0 +1,70 @@
+{
+  "slug": "hub",
+  "title": "Tessera AI & CLI Hub: provider keys, streaming chat, routing, measured usage",
+  "generatedAt": "2026-12-10T01:36:44.485Z",
+  "video": {
+    "mp4": "demo.mp4",
+    "durationSeconds": 136.1,
+    "mp4Bytes": 2053696
+  },
+  "clips": [
+    {
+      "file": "clip-01-keys.gif",
+      "title": "Provider keys: saved once, never shown again",
+      "startSeconds": 0,
+      "durationSeconds": 18.1,
+      "bytes": 2927908,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-02-chat.gif",
+      "title": "A streaming conversation with measured usage",
+      "startSeconds": 18.1,
+      "durationSeconds": 19.3,
+      "bytes": 1512907,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-03-stop.gif",
+      "title": "Stop, and a reply that survives a reload",
+      "startSeconds": 37.4,
+      "durationSeconds": 30.1,
+      "bytes": 1352449,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-04-routing.gif",
+      "title": "Fallback before any text; never after",
+      "startSeconds": 67.4,
+      "durationSeconds": 38,
+      "bytes": 2602036,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-05-usage.gif",
+      "title": "Prices you enter, usage the providers measured",
+      "startSeconds": 105.4,
+      "durationSeconds": 30.7,
+      "bytes": 3006983,
+      "settings": "10fps 960px 96 colours"
+    }
+  ],
+  "screenshots": [
+    "01-hub.png",
+    "02-key-typed.png",
+    "03-connected.png",
+    "04-start.png",
+    "05-streaming.png",
+    "06-usage.png",
+    "07-stopped.png",
+    "08-reload.png",
+    "09-route.png",
+    "10-fallback.png",
+    "11-no-fallback-after-text.png",
+    "12-price.png",
+    "13-priced-reply.png",
+    "14-usage.png",
+    "15-conversations.png"
+  ],
+  "errorBudget": "zero unexpected console/page/network errors"
+}

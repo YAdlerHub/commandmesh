@@ -3,19 +3,25 @@
 A local-first, cross-device **personal AI control plane and distributed execution mesh**: one
 platform for your AI CLIs, model subscriptions, computers and phone.
 
-> **Status: P2 + new shell.** The Arc-style **Tessera shell** (Spaces, Favorites / Pinned / Today /
-> Archive tabs, folders, split view, drag-and-drop, a keyboard map, command bar), the daemon, the mesh protocol, the node agent, the **Mesh** view
-> (view 5 of 6) and the **Electron desktop app** (tray, `Ctrl+Shift+Space` quick command bar,
-> window memory, local agent) work end to end and are verified on Linux. Tessera is a provisional
-> name (no trademark search yet); internal identifiers still say `aetheros`. Windows CI builds the
+> **Status: P2 + new shell + first part of the Hub.** The Arc-style **Tessera shell** (Spaces,
+> Favorites / Pinned / Today / Archive tabs, folders, split view, drag-and-drop, a keyboard map,
+> command bar), the daemon, the mesh protocol, the node agent, the **Mesh** view and the
+> **Electron desktop app** (tray, `Ctrl+Shift+Space` quick command bar, window memory, local agent)
+> work end to end and are verified on Linux. The **AI & CLI Hub** has its first part: encrypted
+> provider keys, streaming chat tabs, fallback only before output, and token counts as the
+> providers reported them. It was verified against local stand-ins for the providers; **no live
+> provider has been tried**. The Hub's terminals and agent sessions and the other four views are not
+> built yet, and the app says so instead of faking them. Tessera is a provisional name (no
+> trademark search yet); internal identifiers still say `aetheros`. Windows CI builds the
 > installers, installs them silently and smoke-launches the installed app; trying it on a real PC
-> (tray icon, shortcut) is still the final check. The other
-> five views are not built yet, and the app says so instead of faking them. Live progress:
+> (tray icon, shortcut) is still the final check. Live progress:
 > [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ![Tessera shell: Spaces, command bar, Favorites and Pinned tabs](docs/features/media/shell/clip-03-tabs.gif)
 
 ![Split view, drag-and-drop, pinned folders and the keyboard map](docs/features/media/interaction/clip-01-split.gif)
+
+![AI & CLI Hub: provider keys, streaming chat, fallback before output, measured usage](docs/features/media/hub/clip-02-chat.gif)
 
 ![Pairing a real node and watching live telemetry](docs/features/media/mesh/clip-02-pairing.gif)
 
@@ -24,7 +30,8 @@ platform for your AI CLIs, model subscriptions, computers and phone.
 More: [Desktop app feature doc and full recording](docs/features/desktop.md) ·
 [Mesh feature doc and full recording](docs/features/mesh.md) ·
 [Tessera shell](docs/features/shell.md) ·
-[Split view, drag-and-drop, folders, keyboard](docs/features/interaction.md) · [Research and decision record](docs/decisions/0001-ui-direction.md)
+[Split view, drag-and-drop, folders, keyboard](docs/features/interaction.md) ·
+[AI & CLI Hub: keys, streaming chat, routing, usage](docs/features/hub-chat.md) · [Research and decision record](docs/decisions/0001-ui-direction.md)
 
 ## Quick start
 
