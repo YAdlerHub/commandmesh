@@ -45,17 +45,17 @@ trademark search has been done). Why this shape, and why it is not a fork of Arc
 
 ### Keyboard
 
-| Keys                     | Does                                                           |
-| ------------------------ | -------------------------------------------------------------- |
-| `Ctrl+K` / `⌘K`          | Command bar                                                    |
-| `Ctrl+T` / `⌘T`          | Same, in the desktop app (a browser keeps this one for itself) |
-| `Ctrl+B` / `⌘B`          | Show or hide the sidebar (remembered)                          |
-| `>` or `run ` in the bar | Run the rest as a command on an online node                    |
-| `Esc`                    | Close the command bar, a menu or a dialog (focus returns)      |
-| `Ctrl+Shift+Space`       | Desktop app only: the quick command bar, from anywhere         |
+| Keys                     | Does                                                      |
+| ------------------------ | --------------------------------------------------------- |
+| `Ctrl+K` / `⌘K`          | Command bar                                               |
+| `Ctrl+B` / `⌘B`          | Show or hide the sidebar (remembered)                     |
+| `>` or `run ` in the bar | Run the rest as a command on an online node               |
+| `Esc`                    | Close the command bar, a menu or a dialog (focus returns) |
 
-The same list is shown in Settings, generated from one table (`apps/web/src/shell/keymap.ts`) so the
-page and the code cannot drift.
+Split view, tab and Space stepping, moving tabs from the keyboard and the keys only the desktop app
+receives (`Ctrl+T`, `Ctrl+W`, `Ctrl+1…9`, `Ctrl+Tab`, `Ctrl+Shift+Space`) are in
+[Interaction](interaction.md#keyboard). The same list is shown in Settings, generated from one table
+(`apps/web/src/shell/keymap.ts`) so the page and the code cannot drift.
 
 ## Architecture
 
@@ -178,9 +178,8 @@ Mesh and the desktop app are re-recorded inside the new shell: see [Mesh](mesh.m
   public documentation, not from using it. The shell reimplements its documented interaction model;
   it does not copy its code, assets, name or icon, and it keeps `AGENTS.md`'s flat style instead of
   Arc's gradients.
-- **Not built yet (planned stage S2):** split view, drag-and-drop reordering, folders inside Pinned,
-  and the wider keyboard map (tab switching by number, Alt+arrows). Until then ordering and pinning
-  go through the tab menu and the command bar.
+- **Split view, drag-and-drop, folders inside Pinned and the wider keyboard map** arrived in the
+  next stage: see [Interaction](interaction.md), which also lists what that stage does not do.
 - **Tabs are our own views, not web pages.** Real web tabs need the desktop app's embedded browser
   and are a separate, desktop-only stage.
 - **The Windows rendering is not checked here.** CI smoke-launches the installed app; how the shell

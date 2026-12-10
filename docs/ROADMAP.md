@@ -11,7 +11,7 @@ and `docs/features/<slug>.md` written. Nothing is marked done on the strength of
 | P2    | Electron desktop app, tray, `Ctrl+Shift+Space`, installer, release flow   | **Built**   |
 | S0    | Research record: Arc UX, landscape, licence register, ADR 0001            | **Done**    |
 | S1    | Tessera shell: Spaces, tiers, tabs, command bar, daemon workspace API     | **Built**   |
-| S2    | Split view, drag-and-drop, pinned folders, full keyboard map              | Not started |
+| S2    | Split view, drag-and-drop, pinned folders, full keyboard map              | **Built**   |
 | P3    | View 1: AI & CLI Hub (ACP client, provider router, PTY tabs, telemetry)   | Not started |
 | P4    | View 3: Task board                                                        | Not started |
 | P5    | View 2: Workflow canvas                                                   | Not started |
@@ -25,6 +25,13 @@ budget, desktop e2e, recorded proofs). What is still open is CI on the renamed W
 owner's visual sign-off on the new look, and a trademark check on the provisional name **Tessera**.
 Arc could not be forked or run (closed source, sunsets 22 Dec 2026), so the shell reimplements its
 documented interaction model; see [ADR 0001](decisions/0001-ui-direction.md) and `docs/research/`.
+
+S2 is **Built**, not Done, on the same terms as S1: unit tests (rules were mutation-checked), 97
+browser e2e, 40 of them new, with real mouse drags and key presses (plain and under CPU load), a desktop e2e that
+sends real X key events to the Electron window, and a recorded, asserted proof. Not verified: touch
+dragging, other browsers, and key delivery on Windows and macOS, where the browser-reserved chords
+(`Ctrl+W`, `Ctrl+Tab`, `Ctrl+1…9`) have only been tried through an X server. See
+`docs/features/interaction.md`.
 
 P2 is **Built**, not Done: it is verified on Linux, and Windows CI builds both installers, installs
 them silently and smoke-launches the installed app. Still outstanding is trying it on a real Windows

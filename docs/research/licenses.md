@@ -11,6 +11,7 @@ owner should review before shipping a commercial product.
 | `react-resizable-panels`   | 4.27.2          | MIT        | React 18/19 peer range         |
 | `@dnd-kit/core`            | 6.3.1           | MIT        |                                |
 | `@dnd-kit/sortable`        | 10.0.0          | MIT        |                                |
+| `@dnd-kit/utilities`       | 3.2.2           | MIT        |                                |
 | `@agentclientprotocol/sdk` | 2.13.2          | Apache-2.0 | Planned for S4                 |
 | `@xterm/xterm`             | 6.0.0           | MIT        | Planned for S4                 |
 | `@lydell/node-pty`         | 1.2.0-beta.18   | MIT        | Planned for S4; prebuilt, beta |
