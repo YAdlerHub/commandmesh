@@ -1,5 +1,7 @@
 import type { Tab } from '@aetheros/shared';
 import type { ComponentType } from 'react';
+import { HubView } from './hub/HubView.tsx';
+import { SessionView } from './hub/SessionView.tsx';
 import { MeshView } from './mesh/MeshView.tsx';
 import { SettingsView } from './settings/SettingsView.tsx';
 
@@ -15,6 +17,8 @@ export interface TabViewProps {
  * until then the Space home shows that kind as unavailable instead of a dead tile.
  */
 export const TAB_COMPONENTS: Readonly<Record<string, ComponentType<TabViewProps>>> = {
+  hub: HubView,
+  session: SessionView,
   mesh: MeshView,
   settings: SettingsView,
 };

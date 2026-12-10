@@ -4,7 +4,16 @@ import { resolveKinds } from './nav.ts';
 describe('resolveKinds', () => {
   it('lists the six views and settings', () => {
     const ids = resolveKinds(undefined, new Set()).map((k) => k.id);
-    expect(ids).toEqual(['hub', 'workflows', 'tasks', 'memory', 'mesh', 'utilities', 'settings']);
+    expect(ids).toEqual([
+      'hub',
+      'workflows',
+      'tasks',
+      'memory',
+      'mesh',
+      'utilities',
+      'session',
+      'settings',
+    ]);
   });
 
   it('enables a view only when the daemon reports it AND the build ships it', () => {
@@ -20,6 +29,14 @@ describe('resolveKinds', () => {
   it('never enables a capability the daemon reports but the build lacks', () => {
     const hub = resolveKinds(['hub', 'mesh'], new Set(['mesh'])).find((k) => k.id === 'hub');
     expect(hub?.available).toBe(false);
+  });
+
+  it('an AI chat tab needs the hub capability and opens a new tab each time', () => {
+    const chat = (caps: Parameters<typeof resolveKinds>[0], impl: string[]) =>
+      resolveKinds(caps, new Set(impl)).find((k) => k.id === 'session');
+    expect(chat(['hub'], ['session'])).toMatchObject({ available: true, multiple: true });
+    expect(chat(['mesh'], ['session'])?.available).toBe(false);
+    expect(chat(['hub'], [])?.available).toBe(false);
   });
 
   it('settings needs no daemon capability, only the module', () => {

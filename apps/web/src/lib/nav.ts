@@ -7,6 +7,8 @@ export interface KindEntry {
   label: string;
   /** One-line description shown on the Space home. */
   summary: string;
+  /** Opening it always makes a new tab (a conversation), instead of focusing the one that exists. */
+  multiple?: boolean;
   /** True only when the daemon reports the capability AND this build ships the module. */
   available: boolean;
   /** Why it is unavailable, shown to the user instead of a dead control. */
@@ -19,6 +21,16 @@ const SETTINGS = {
   summary: 'Daemon status, desktop app options and workspace preferences.',
 } as const;
 
+/** Tabs the AI & CLI Hub provides besides its home. They exist only when the daemon has the hub. */
+const HUB_KINDS = [
+  {
+    id: 'session',
+    label: 'AI chat',
+    summary: 'A conversation with a cloud or local model, with measured usage.',
+    multiple: true,
+  },
+] as const;
+
 /**
  * Resolves what can be opened. A kind is enabled only when both halves exist, so a tab can never
  * lead to a hollow screen: the backend must advertise the capability (when the kind needs one) and
@@ -29,15 +41,16 @@ export function resolveKinds(
   implemented: ReadonlySet<string>,
 ): KindEntry[] {
   const reported = new Set<string>(capabilities ?? []);
-  const entries: (Omit<KindEntry, 'available'> & { needsCapability: boolean })[] = [
-    ...VIEWS.map((v) => ({ id: v.id, label: v.label, summary: v.summary, needsCapability: true })),
-    { ...SETTINGS, needsCapability: false },
+  const entries: (Omit<KindEntry, 'available'> & { needs: Capability | null })[] = [
+    ...VIEWS.map((v) => ({ id: v.id, label: v.label, summary: v.summary, needs: v.id })),
+    ...HUB_KINDS.map((k) => ({ ...k, needs: 'hub' as const })),
+    { ...SETTINGS, needs: null },
   ];
-  return entries.map(({ needsCapability, ...entry }) => {
+  return entries.map(({ needs, ...entry }) => {
     if (!implemented.has(entry.id)) {
       return { ...entry, available: false, reason: 'Not implemented yet' };
     }
-    if (needsCapability && !reported.has(entry.id)) {
+    if (needs !== null && !reported.has(needs)) {
       return {
         ...entry,
         available: false,

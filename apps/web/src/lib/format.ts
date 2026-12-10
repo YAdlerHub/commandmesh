@@ -84,3 +84,20 @@ export function splitArgs(input: string): { args: string[]; error?: string } {
   if (started) args.push(current);
   return { args };
 }
+
+/** A token count with thousands separators, or an en dash when the provider reported none. */
+export function formatTokens(n: number | null | undefined): string {
+  return n === null || n === undefined ? '–' : n.toLocaleString('en-US');
+}
+
+/**
+ * Dollars for a reply or a total. Small amounts keep the digits that matter ($0.000123); an unknown
+ * cost is an en dash, never $0.
+ */
+export function formatUsd(n: number | null | undefined): string {
+  if (n === null || n === undefined) return '–';
+  if (n === 0) return '$0';
+  const fixed = n < 0.01 ? n.toFixed(6) : n < 1 ? n.toFixed(4) : n.toFixed(2);
+  const trimmed = fixed.replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
+  return `$${trimmed}`;
+}

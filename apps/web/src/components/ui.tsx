@@ -19,7 +19,7 @@ export function Button({
     <button
       type={type}
       {...rest}
-      className={`inline-flex h-7 items-center gap-1.5 rounded border px-2.5 text-[12px] disabled:cursor-not-allowed disabled:opacity-45 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex h-7 items-center gap-1.5 rounded border px-2.5 text-[12px] whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-45 ${VARIANTS[variant]} ${className}`}
     />
   );
 }

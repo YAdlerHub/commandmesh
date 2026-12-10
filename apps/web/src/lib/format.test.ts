@@ -4,7 +4,9 @@ import {
   formatCountdown,
   formatPercent,
   formatRelative,
+  formatTokens,
   formatUptime,
+  formatUsd,
   splitArgs,
 } from './format.ts';
 
@@ -85,5 +87,24 @@ describe('splitArgs', () => {
   });
   it('keeps Windows paths intact', () => {
     expect(splitArgs('C:\\Users\\me\\proj').args).toEqual(['C:\\Users\\me\\proj']);
+  });
+});
+
+describe('formatTokens and formatUsd', () => {
+  it('shows a missing number as a dash, not zero', () => {
+    expect(formatTokens(null)).toBe('–');
+    expect(formatTokens(undefined)).toBe('–');
+    expect(formatTokens(0)).toBe('0');
+    expect(formatTokens(1234567)).toBe('1,234,567');
+    expect(formatUsd(null)).toBe('–');
+  });
+
+  it('keeps the digits that matter in small amounts', () => {
+    expect(formatUsd(0.000123)).toBe('$0.000123');
+    expect(formatUsd(0.0042)).toBe('$0.0042');
+    expect(formatUsd(0.5)).toBe('$0.5');
+    expect(formatUsd(12.3456)).toBe('$12.35');
+    expect(formatUsd(3)).toBe('$3');
+    expect(formatUsd(0)).toBe('$0');
   });
 });

@@ -14,6 +14,8 @@ export interface OpenOptions {
   spaceId?: string;
   /** Open another tab of this kind even if one already exists. */
   fresh?: boolean;
+  /** Tab title when it is not the kind's name (for example a conversation's own title). */
+  title?: string;
   /** Replace the current history entry (for redirects such as /open/mesh). */
   replace?: boolean;
 }
@@ -100,14 +102,15 @@ export function useActions() {
       const entry = kinds.find((k) => k.id === kind);
       // Never open a tab for something this build or daemon cannot show.
       if (!entry?.available) return null;
-      const existing = options.fresh
-        ? undefined
-        : state.tabs.find(
-            (t) =>
-              t.kind === kind &&
-              t.tier !== 'archived' &&
-              (t.spaceId === spaceId || t.tier === 'favorite'),
-          );
+      const existing =
+        options.fresh || entry.multiple
+          ? undefined
+          : state.tabs.find(
+              (t) =>
+                t.kind === kind &&
+                t.tier !== 'archived' &&
+                (t.spaceId === spaceId || t.tier === 'favorite'),
+            );
       if (existing) {
         if (options.params) {
           const merged = { ...existing.params, ...options.params };
@@ -124,7 +127,7 @@ export function useActions() {
         id,
         spaceId,
         kind,
-        title: entry?.label ?? kind,
+        title: options.title ?? entry.label,
         params: options.params ?? {},
       });
       remember(spaceId, id);
