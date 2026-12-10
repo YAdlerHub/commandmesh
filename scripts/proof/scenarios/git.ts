@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { devNull, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import type { Scenario } from '../types.ts';
@@ -26,8 +26,11 @@ const scenario: Scenario = {
       execFileSync('git', args, {
         cwd,
         encoding: 'utf8',
-        env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' },
+        env: { ...process.env, GIT_CONFIG_GLOBAL: emptyConfig, GIT_CONFIG_NOSYSTEM: '1' },
       });
+
+    const emptyConfig = join(mkdtempSync(join(tmpdir(), 'tessera-gitcfg-')), 'config');
+    writeFileSync(emptyConfig, '');
 
     /* Setup (not recorded): a small project with history, some edits, and a local remote. */
     const parent = realpathSync(mkdtempSync(join(tmpdir(), 'tessera-git-demo-')));

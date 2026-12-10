@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { rm } from 'node:fs/promises';
-import { devNull, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -23,6 +23,9 @@ import { buildApp } from '../app.js';
 import { parseStatus, type GitServiceOptions } from './service.js';
 
 const TOKEN = 'g'.repeat(43);
+const EMPTY_CONFIG = join(mkdtempSync(join(tmpdir(), 'tessera-gitcfg-')), 'config');
+writeFileSync(EMPTY_CONFIG, '');
+
 let app: FastifyInstance;
 let origin: string;
 const folders: string[] = [];
@@ -36,7 +39,7 @@ const git = (cwd: string, ...args: string[]): string =>
   execFileSync('git', args, {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' },
+    env: { ...process.env, GIT_CONFIG_GLOBAL: EMPTY_CONFIG, GIT_CONFIG_NOSYSTEM: '1' },
   });
 const write = (dir: string, file: string, text: string): void => {
   mkdirSync(join(dir, file, '..'), { recursive: true });

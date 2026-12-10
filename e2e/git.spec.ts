@@ -1,13 +1,15 @@
 import type { Page } from '@playwright/test';
 import { GIT_API, type GitInfo } from '@aetheros/shared';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { devNull } from 'node:os';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ownerApi, tempDir } from './agent.ts';
 import { expect, test } from './fixtures.ts';
 import { resetWorkspace, signIn } from './workspace.ts';
 
+const EMPTY_CONFIG = join(mkdtempSync(join(tmpdir(), 'tessera-gitcfg-')), 'config');
+writeFileSync(EMPTY_CONFIG, '');
 test.describe.configure({ mode: 'serial' });
 test.beforeEach(async () => resetWorkspace());
 
@@ -15,7 +17,7 @@ const run = (cwd: string, ...args: string[]): string =>
   execFileSync('git', args, {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' },
+    env: { ...process.env, GIT_CONFIG_GLOBAL: EMPTY_CONFIG, GIT_CONFIG_NOSYSTEM: '1' },
   });
 
 /** A repository with one commit, a modified file, a new file and a file staged already. */
