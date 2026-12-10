@@ -3,7 +3,7 @@ import { HUB_API } from '@aetheros/shared';
 import { startFakeProviders, type FakeProviders } from '../core/src/hub/testing/fake-providers.ts';
 import { ownerApi } from './agent.ts';
 import { expect, test } from './fixtures.ts';
-import { resetWorkspace, signIn } from './workspace.ts';
+import { resetWorkspace, saved, signIn } from './workspace.ts';
 
 // One daemon is shared by every spec, so these run one at a time from a clean slate.
 test.describe.configure({ mode: 'serial' });
@@ -116,6 +116,7 @@ test.describe('providers and keys', () => {
       KEY,
     );
 
+    await saved(page);
     await page.reload();
     await expect(page.getByTestId('provider-anthropic')).toContainText('Key saved');
 
@@ -161,6 +162,7 @@ test.describe('a conversation', () => {
     await expect(page.getByTestId('usage-line')).toContainText('cost unknown');
     await expect(page.getByTestId('session-totals')).toContainText('1 of 1 reply measured');
 
+    await saved(page);
     await page.reload();
     await expect(page.getByTestId('conversation')).toBeVisible();
     await expect(replies(page).first()).toContainText('You said: hello from the e2e suite');
@@ -193,9 +195,10 @@ test.describe('a conversation', () => {
     await expect(page.getByTestId('start-chat')).toBeVisible();
     await expect(page.getByTestId('tab-row')).toHaveCount(2);
 
+    await saved(page); // the two chat tabs are on their way to the daemon; a new page load would lose them
     await page.goto('/open/hub');
     const list = page.getByTestId('conversation-list');
-    await expect(list).toContainText('first topic'.slice(0, 0) + 'New chat · fake-llama:latest');
+    await expect(list).toContainText('New chat · fake-llama:latest');
     await expect(list).toContainText('2 messages');
     await list.getByRole('button', { name: /Open conversation/ }).click();
     await expect(page.getByTestId('conversation')).toBeVisible();
@@ -231,6 +234,7 @@ test.describe('a conversation', () => {
     await startChat(page, 'OpenAI', 'fake-gpt');
     await say(page, 'a b c d e f [slow]');
     await expect(replies(page).first()).toContainText('You');
+    await saved(page);
     await page.reload();
     await expect(replies(page).first()).toContainText('You said: a b c d e f', { timeout: 20_000 });
     await expect(replies(page).first()).toHaveAttribute('data-status', 'complete');

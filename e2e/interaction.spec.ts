@@ -1,6 +1,6 @@
 import { type Locator, type Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { resetWorkspace, send, signIn, uuid, workspace } from './workspace.ts';
+import { resetWorkspace, saved, send, signIn, uuid, workspace } from './workspace.ts';
 
 // The daemon, and so the workspace, is shared by every spec: these run one at a time from a clean slate.
 test.describe.configure({ mode: 'serial' });
@@ -168,6 +168,7 @@ test.describe('split view', () => {
       .toBeGreaterThan(start);
     const moved = Number(await separator.getAttribute('aria-valuenow'));
 
+    await saved(page);
     await page.reload();
     await expect(panes(page)).toHaveCount(2);
     await expect
@@ -351,7 +352,7 @@ test.describe('drag and drop', () => {
     const { spaceId, ids } = await openTabs('settings', ['One', 'Two', 'Three']);
     await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
     // Tabs open at the top of Today, so the list reads Three, Two, One.
-    expect(await titles('today', spaceId)).toEqual(['Three', 'Two', 'One']);
+    await expect.poll(() => titles('today', spaceId)).toEqual(['Three', 'Two', 'One']);
     const before = page.url();
 
     await drag(page, row(page, 'One'), row(page, 'Three'));
@@ -360,6 +361,7 @@ test.describe('drag and drop', () => {
     // A drag is not a click: nothing was opened.
     expect(page.url()).toBe(before);
 
+    await saved(page);
     await page.reload();
     await expect(page.getByTestId('tab-row').locator('a')).toHaveText(['One', 'Three', 'Two']);
   });
@@ -379,8 +381,9 @@ test.describe('drag and drop', () => {
     await page.keyboard.press('Escape');
     await page.mouse.up();
     await expect(page.getByTestId('drop-line')).toHaveCount(0);
-    expect(await titles('pinned', spaceId)).toEqual(['One']);
-    expect(await titles('today', spaceId)).toEqual(['Three', 'Two']);
+    await saved(page);
+    await expect.poll(() => titles('pinned', spaceId)).toEqual(['One']);
+    await expect.poll(() => titles('today', spaceId)).toEqual(['Three', 'Two']);
   });
 
   test('Today to Pinned and back pins and unpins, at the place it is released', async ({
@@ -392,18 +395,18 @@ test.describe('drag and drop', () => {
       { type: 'tab.move', id: ids[1] ?? '', tier: 'pinned' },
     );
     await signIn(page, `/s/${spaceId}/t/${ids[2]}`);
-    expect(await titles('pinned', spaceId)).toEqual(['One', 'Two']);
+    await expect.poll(() => titles('pinned', spaceId)).toEqual(['One', 'Two']);
 
     // Drop Three on the lower half of One: pinned between One and Two.
     await drag(page, row(page, 'Three'), row(page, 'One'), { at: 'lower' });
     await expect.poll(() => titles('pinned', spaceId)).toEqual(['One', 'Three', 'Two']);
-    expect(await titles('today', spaceId)).toEqual([]);
+    await expect.poll(() => titles('today', spaceId)).toEqual([]);
     await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(3);
 
     // And out again, onto the empty Today area.
     await drag(page, row(page, 'Two'), zone(page, 'today'));
     await expect.poll(() => titles('today', spaceId)).toEqual(['Two']);
-    expect(await titles('pinned', spaceId)).toEqual(['One', 'Three']);
+    await expect.poll(() => titles('pinned', spaceId)).toEqual(['One', 'Three']);
   });
 
   test('dropping a tab on Favorites makes it a Favorite that every Space shows', async ({
@@ -417,7 +420,7 @@ test.describe('drag and drop', () => {
     await expect(page.getByTestId('favorite-tile')).toHaveCount(1);
     await expect(page.getByTestId('favorites-empty')).toHaveCount(0);
     await expect.poll(() => titles('favorite')).toEqual(['Two']);
-    expect(await titles('today', spaceId)).toEqual(['One']);
+    await expect.poll(() => titles('today', spaceId)).toEqual(['One']);
 
     // A second one joins after the first, and tiles can be reordered by dragging.
     await drag(page, row(page, 'One'), page.getByTestId('favorite-tile').first(), { at: 'right' });
@@ -445,7 +448,7 @@ test.describe('drag and drop', () => {
     await drag(page, row(page, 'Two'), page.getByRole('button', { name: 'Lab', exact: true }));
     await expect(row(page, 'Two')).toHaveCount(0);
     await expect.poll(() => titles('today', lab)).toEqual(['Two']);
-    expect(await titles('today', spaceId)).toEqual(['One']);
+    await expect.poll(() => titles('today', spaceId)).toEqual(['One']);
 
     const home = page.getByRole('button', { name: 'Home', exact: true });
     await drag(page, home, page.getByRole('button', { name: 'Lab', exact: true }));
@@ -483,7 +486,7 @@ test.describe('drag and drop', () => {
     await expect(page.getByTestId('workspace-notice')).toContainText('At most 12 favorites');
     await expect(page.getByTestId('favorite-tile')).toHaveCount(12);
     await expect(row(page, 'Extra')).toHaveCount(1);
-    expect(await titles('today', spaceId)).toEqual(['Extra']);
+    await expect.poll(() => titles('today', spaceId)).toEqual(['Extra']);
   });
 
   test('a small movement is still a click: the tab opens, nothing is dragged', async ({ page }) => {
@@ -497,7 +500,7 @@ test.describe('drag and drop', () => {
     await page.mouse.move(box.x + 23, box.y + 12, { steps: 3 }); // under the 6 px threshold
     await page.mouse.up();
     await expect(page).toHaveURL(new RegExp(`/t/${ids[1]}$`));
-    expect(await titles('today', spaceId)).toEqual(['Two', 'One']);
+    await expect.poll(() => titles('today', spaceId)).toEqual(['Two', 'One']);
   });
 
   test('Ctrl+Shift+Up/Down moves the focused tab and keeps focus on it', async ({ page }) => {
@@ -519,7 +522,7 @@ test.describe('drag and drop', () => {
     await expect(two).toBeFocused();
     // At the top there is nowhere to go: nothing changes and nothing is announced anew.
     await page.keyboard.press('Control+Shift+ArrowUp');
-    expect(await titles('today', spaceId)).toEqual(['Two', 'Three', 'One']);
+    await expect.poll(() => titles('today', spaceId)).toEqual(['Two', 'Three', 'One']);
     // Rows know their place for assistive technology.
     await expect(row(page, 'Two')).toHaveAttribute('aria-posinset', '1');
     await expect(row(page, 'Two')).toHaveAttribute('aria-setsize', '3');
@@ -577,8 +580,11 @@ test.describe('pinned folders', () => {
     await newFolder(page, 'Docs');
     await expect(folder(page, 'Docs').getByTestId('folder-name')).toHaveText('Docs');
     await expect(folder(page, 'Docs').getByTestId('folder-empty')).toBeVisible();
-    expect(await folders(spaceId)).toEqual([{ name: 'Docs', collapsed: false, tabs: [] }]);
+    await expect
+      .poll(() => folders(spaceId))
+      .toEqual([{ name: 'Docs', collapsed: false, tabs: [] }]);
 
+    await saved(page);
     await page.reload();
     await expect(folder(page, 'Docs')).toBeVisible();
     // Pinned still offers a place for loose tabs, and says what it is for.
@@ -617,7 +623,7 @@ test.describe('pinned folders', () => {
       .poll(() => folders(spaceId))
       .toEqual([{ name: 'Docs', collapsed: false, tabs: ['Two'] }]);
     await expect(folder(page, 'Docs').getByTestId('tab-row')).toHaveCount(1);
-    expect(await titles('today', spaceId)).toEqual(['Three', 'One']);
+    await expect.poll(() => titles('today', spaceId)).toEqual(['Three', 'One']);
 
     await drag(page, row(page, 'Three'), row(page, 'Two'), { at: 'lower' });
     await expect
@@ -629,6 +635,7 @@ test.describe('pinned folders', () => {
     await expect(folder(page, 'Docs').getByTestId('folder-count')).toHaveText('2');
     await expect(folder(page, 'Docs').getByTestId('tab-row')).toHaveCount(0);
     await expect.poll(() => folders(spaceId).then((f) => f[0]?.collapsed)).toBe(true);
+    await saved(page);
     await page.reload();
     await expect(folder(page, 'Docs').getByTestId('folder-toggle')).toHaveAttribute(
       'aria-expanded',
@@ -677,7 +684,7 @@ test.describe('pinned folders', () => {
     await expect
       .poll(() => folders(spaceId))
       .toEqual([{ name: 'Docs', collapsed: false, tabs: [] }]);
-    expect(await titles('pinned', spaceId)).toEqual(['Two']); // still pinned, now loose
+    await expect.poll(() => titles('pinned', spaceId)).toEqual(['Two']); // still pinned, now loose
     await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(1);
   });
 
@@ -716,7 +723,9 @@ test.describe('pinned folders', () => {
 
     await drag(page, row(page, 'Three'), zone(page, 'today'));
     await expect.poll(() => titles('today', spaceId)).toEqual(['Three']);
-    expect((await folders(spaceId)).map((f) => f.tabs)).toEqual([[], ['One']]);
+    await expect
+      .poll(async () => (await folders(spaceId)).map((f) => f.tabs))
+      .toEqual([[], ['One']]);
   });
 
   test('Ctrl+Shift+Up/Down reorders inside a folder', async ({ page }) => {
@@ -732,7 +741,9 @@ test.describe('pinned folders', () => {
       })),
     );
     await signIn(page, `/s/${spaceId}/t/${ids[0]}`);
-    expect((await folders(spaceId))[0]?.tabs).toEqual(['Three', 'Two', 'One']);
+    await expect
+      .poll(async () => (await folders(spaceId))[0]?.tabs)
+      .toEqual(['Three', 'Two', 'One']);
     const two = folder(page, 'Docs').getByRole('link', { name: 'Two', exact: true });
     await two.focus();
     await page.keyboard.press('Control+Shift+ArrowDown');
@@ -764,8 +775,8 @@ test.describe('pinned folders', () => {
     await page.getByRole('menuitem', { name: 'Delete folder (keeps its tabs)' }).click();
     await expect(page.getByTestId('folder')).toHaveCount(0);
     await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(2);
-    expect(await folders(spaceId)).toEqual([]);
-    expect((await titles('pinned', spaceId)).sort()).toEqual(['One', 'Two']);
+    await expect.poll(() => folders(spaceId)).toEqual([]);
+    await expect.poll(async () => (await titles('pinned', spaceId)).sort()).toEqual(['One', 'Two']);
     await expect(row(page, 'One')).toBeVisible(); // nothing was closed
   });
 
@@ -916,7 +927,7 @@ test.describe('keyboard', () => {
     // The tab itself is still open.
     await expect(row(page, 'One')).toBeVisible();
     await expect(row(page, 'Two')).toBeVisible();
-    expect(await archivedTitles(spaceId)).toEqual([]);
+    await expect.poll(() => archivedTitles(spaceId)).toEqual([]);
   });
 
   // Browsers keep these chords, so a web page never sees them there; the desktop app passes them
@@ -956,7 +967,7 @@ test.describe('keyboard', () => {
     await page.keyboard.press('Control+Shift+t');
     await expect(page).toHaveURL(new RegExp(`/t/${a}$`));
     await expect.poll(() => titles('today', spaceId)).toEqual(['A', 'C', 'B']);
-    expect(await archivedTitles(spaceId)).toEqual([]);
+    await expect.poll(() => archivedTitles(spaceId)).toEqual([]);
 
     // Nothing left to restore says so instead of doing nothing.
     await page.keyboard.press('Control+Shift+t');
@@ -970,8 +981,8 @@ test.describe('keyboard', () => {
     await onTab(page, 'One');
     await page.keyboard.press('Control+w');
     await expect(page.getByTestId('workspace-notice')).toContainText('Only tabs in Today');
-    expect(await titles('pinned', spaceId)).toEqual(['One']);
-    expect(await archivedTitles(spaceId)).toEqual([]);
+    await expect.poll(() => titles('pinned', spaceId)).toEqual(['One']);
+    await expect.poll(() => archivedTitles(spaceId)).toEqual([]);
   });
 
   test('Settings lists every shortcut and marks the ones only the desktop app receives', async ({

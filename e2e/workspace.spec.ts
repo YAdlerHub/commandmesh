@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test';
 import { AgentProcess, ownerApi } from './agent.ts';
 import { expect, test } from './fixtures.ts';
-import { resetWorkspace, send, signIn, uuid, workspace } from './workspace.ts';
+import { resetWorkspace, saved, send, signIn, uuid, workspace } from './workspace.ts';
 
 // The daemon, and so the workspace, is shared by every spec: these run one at a time from a clean slate.
 test.describe.configure({ mode: 'serial' });
@@ -53,6 +53,7 @@ test.describe('Spaces', () => {
     await expect(page.getByTestId('space-button')).toHaveCount(2);
     await expect(page.getByTestId('frame')).toHaveCSS('--accent', '#2dd4bf');
 
+    await saved(page);
     await page.reload();
     await expect(page.getByTestId('breadcrumb')).toContainText('Research');
     const { state } = await workspace();
@@ -124,9 +125,13 @@ test.describe('Spaces', () => {
     await page.getByTestId('delete-space').click();
     await page.getByTestId('confirm-delete-space').click();
     await expect(page).toHaveURL(new RegExp(`/s/${home}$`));
-    const { state } = await workspace();
-    expect(state.spaces.map((s) => s.name)).toEqual(['Home']);
-    expect(state.tabs.map((t) => t.title)).toEqual(['Survivor']); // favorites belong to no Space
+    await expect
+      .poll(async () => (await workspace()).state.spaces.map((s) => s.name))
+      .toEqual(['Home']);
+    // favorites belong to no Space, so this one survives
+    await expect
+      .poll(async () => (await workspace()).state.tabs.map((t) => t.title))
+      .toEqual(['Survivor']);
   });
 
   test('the last Space cannot be deleted', async ({ page }) => {
@@ -154,7 +159,7 @@ test.describe('tabs and the command bar', () => {
     await page.goto(page.url().replace(/\/t\/.*$/, ''));
     await page.getByTestId('launch-mesh').click();
     await expect(row(page, 'Mesh')).toHaveCount(1);
-    expect((await workspace()).state.tabs).toHaveLength(1);
+    await expect.poll(async () => (await workspace()).state.tabs).toHaveLength(1);
   });
 
   test('the command bar finds tabs, Spaces and actions, and says when nothing matches', async ({
@@ -204,6 +209,7 @@ test.describe('tabs and the command bar', () => {
     await expect(page.getByTestId('today').getByTestId('tab-row')).toHaveCount(0);
     await expect(page.getByTestId('pinned-empty')).toHaveCount(0);
 
+    await saved(page);
     await page.reload();
     await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(1);
     expect((await workspace()).state.tabs[0]?.tier).toBe('pinned');
@@ -222,7 +228,9 @@ test.describe('tabs and the command bar', () => {
     await expect(page.getByTestId('favorites')).toHaveCount(0);
     await expect(page.getByTestId('favorites-empty')).toBeVisible(); // the area stays, as a drop target
     await expect(page.getByTestId('pinned').getByTestId('tab-row')).toHaveCount(1);
-    expect((await workspace()).state.tabs[0]).toMatchObject({ tier: 'pinned', spaceId: lab });
+    await expect
+      .poll(async () => (await workspace()).state.tabs[0])
+      .toMatchObject({ tier: 'pinned', spaceId: lab });
 
     await row(page, 'Mesh').click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Unpin' }).click();
@@ -274,7 +282,7 @@ test.describe('tabs and the command bar', () => {
     await page.keyboard.press('Enter');
     await expect(row(page, 'Build farm')).toBeVisible();
     await expect(page.getByTestId('breadcrumb')).toContainText('Build farm');
-    expect((await workspace()).state.tabs[0]?.title).toBe('Build farm');
+    await expect.poll(async () => (await workspace()).state.tabs[0]?.title).toBe('Build farm');
   });
 
   test('moves a tab to another Space', async ({ page }) => {
@@ -286,7 +294,9 @@ test.describe('tabs and the command bar', () => {
     await row(page, 'Mesh').click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Move to Lab' }).click();
     await expect(row(page, 'Mesh')).toHaveCount(0);
-    expect((await workspace()).state.tabs[0]).toMatchObject({ spaceId: lab, tier: 'today' });
+    await expect
+      .poll(async () => (await workspace()).state.tabs[0])
+      .toMatchObject({ spaceId: lab, tier: 'today' });
   });
 });
 
@@ -312,7 +322,7 @@ test.describe('archive', () => {
     await page.getByTestId('open-archive').click();
     await dialog.getByRole('button', { name: 'Delete Mesh permanently' }).click();
     await expect(page.getByTestId('archive-empty')).toBeVisible();
-    expect((await workspace()).state.tabs).toEqual([]);
+    await expect.poll(async () => (await workspace()).state.tabs).toEqual([]);
   });
 
   test('Clear archives Today but leaves pinned tabs alone', async ({ page }) => {
@@ -349,7 +359,7 @@ test.describe('archive', () => {
     await expect(page.getByTestId('tab-notice')).toContainText('is archived');
     await page.getByTestId('restore-tab').click();
     await expect(page.getByRole('button', { name: 'Pair device' })).toBeVisible();
-    expect((await workspace()).state.tabs[0]?.tier).toBe('today');
+    await expect.poll(async () => (await workspace()).state.tabs[0]?.tier).toBe('today');
   });
 
   test('the archive window is a setting that sticks', async ({ page }) => {
@@ -358,6 +368,7 @@ test.describe('archive', () => {
     await expect(page.getByTestId('archive-after-12')).toBeChecked();
     await page.getByTestId('archive-after-168').check();
     await expect.poll(async () => (await workspace()).state.settings.archiveAfterHours).toBe(168);
+    await saved(page);
     await page.reload();
     await expect(page.getByTestId('archive-after-168')).toBeChecked();
     await page.getByTestId('archive-after-never').check();
@@ -410,6 +421,7 @@ test.describe('shared layout', () => {
     await expect(page.getByTestId('sidebar')).toBeVisible();
     await page.getByTestId('hide-sidebar').click();
     await expect(page.getByTestId('sidebar')).toHaveCount(0);
+    await saved(page);
     await page.reload();
     await expect(page.getByTestId('show-sidebar')).toBeVisible(); // the shell is up, sidebar still hidden
     await expect(page.getByTestId('sidebar')).toHaveCount(0); // remembered

@@ -29,6 +29,15 @@ export const test = base.extend<{ budget: ErrorBudget }>({
           return url;
         }
       };
+      // Stress option, off by default: E2E_SLOW_SAVE=700 delays every workspace save by 700 ms, which
+      // is how a slow CI runner behaves. A test that reads the daemon's layout or reloads right after
+      // a click (instead of waiting with `saved(page)` or `expect.poll`) fails under it.
+      if (process.env['E2E_SLOW_SAVE']) {
+        await page.route('**/api/v1/workspace/commands', async (route) => {
+          await new Promise((r) => setTimeout(r, Number(process.env['E2E_SLOW_SAVE'])));
+          await route.continue();
+        });
+      }
       page.on('request', (r) => note(`-> ${r.method()} ${path(r.url())}`));
       page.on('response', (r) => note(`<- ${r.status()} ${r.request().method()} ${path(r.url())}`));
       page.on('requestfinished', (r) => note(`ok ${r.method()} ${path(r.url())}`));

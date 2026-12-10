@@ -2,6 +2,7 @@ import { type Page } from '@playwright/test';
 import { AgentProcess, ownerApi, tempDir } from './agent.ts';
 import { E2E_OWNER_TOKEN } from './constants.ts';
 import { expect, test } from './fixtures.ts';
+import { saved } from './workspace.ts';
 
 // One daemon is shared by the whole run and devices are global state, so these run in order.
 test.describe.configure({ mode: 'serial' });
@@ -259,6 +260,7 @@ test.describe('mesh view', () => {
     await page.getByTestId('device-beta').click();
     await expect(page.getByRole('heading', { level: 2, name: /beta/ })).toBeVisible();
     // The selection belongs to the tab and is saved by the daemon, so it survives a reload.
+    await saved(page);
     await page.reload();
     await expect(page.getByRole('heading', { level: 2, name: /beta/ })).toBeVisible();
   });

@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   WORKSPACE_LIMITS,
   WorkspaceSnapshotSchema,
@@ -56,3 +56,13 @@ let counter = 0;
 /** A valid, unique UUID for commands the tests send directly. */
 export const uuid = (): string =>
   `00000000-0000-4000-8000-${(Date.now() % 1e9).toString(16).padStart(9, '0')}${(counter++).toString(16).padStart(3, '0')}`;
+
+/**
+ * Waits until the page has finished saving. The screen shows a change at once and the daemon gets
+ * it a moment later (the header says "Saving…" in between, in the same render as the change), so a
+ * test that reloads, or reads the stored layout, right after clicking can get there first on a slow
+ * machine. A person waits for "Saving…" to go; so does this.
+ */
+export async function saved(page: Page): Promise<void> {
+  await expect(page.getByTestId('saving')).toHaveCount(0);
+}
