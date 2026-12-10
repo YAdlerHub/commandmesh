@@ -4,6 +4,7 @@ import {
   type AgentItem,
   type AgentSessionDetail,
 } from '@aetheros/shared';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,6 +29,28 @@ function alive(pid: number): boolean {
   }
 }
 
+/** For a failure message only: the programs this test process started and that still run. */
+function childrenOfThisProcess(): string {
+  try {
+    return process.platform === 'win32'
+      ? execFileSync(
+          'powershell',
+          [
+            '-NoProfile',
+            '-Command',
+            `Get-CimInstance Win32_Process -Filter "ParentProcessId=${process.pid}" | ` +
+              'ForEach-Object { "$($_.ProcessId) $($_.Name) $($_.CommandLine)" }',
+          ],
+          { encoding: 'utf8', timeout: 10_000 },
+        ).trim() || '(none)'
+      : execFileSync('ps', ['-o', 'pid,command', '--ppid', String(process.pid)], {
+          encoding: 'utf8',
+        }).trim();
+  } catch (error) {
+    return `(could not list: ${error instanceof Error ? error.message : String(error)})`;
+  }
+}
+
 afterEach(async () => {
   const running = open.flatMap((service) => service.processIds());
   for (const service of open.splice(0)) service.close();
@@ -38,7 +61,17 @@ afterEach(async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
   for (const folder of folders.splice(0)) {
-    rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    try {
+      rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    } catch (error) {
+      // Say what still runs, so a folder that cannot be removed is explained and not just reported.
+      throw new Error(
+        `${error instanceof Error ? error.message : String(error)}\n` +
+          `agent processes still alive: ${JSON.stringify(running.filter(alive))}\n` +
+          `children of this process:\n${childrenOfThisProcess()}`,
+        { cause: error },
+      );
+    }
   }
 });
 
