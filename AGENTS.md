@@ -2,6 +2,9 @@
 
 These rules apply to every contributor and coding agent, including Copilot, Claude Code, and Codex. The repository-specific instructions in `.github/copilot-instructions.md` supplement this file.
 
+> **New session, model or agent? Read [`docs/JOURNAL.md`](docs/JOURNAL.md) first.** It records what is built and
+> what is only claimed, how to run and prove everything, the traps, and the exact next steps.
+
 ## Project direction
 
 Build AetherOS and its CommandMesh networking layer as a local-first, cross-device personal AI control plane. Work incrementally: do not claim a capability is implemented until its end-to-end behavior is real and verified.

@@ -16,7 +16,8 @@ platform for your AI CLIs, model subscriptions, computers and phone.
 > trademark search yet); internal identifiers still say `aetheros`. Windows CI builds the
 > installers, installs them silently and smoke-launches the installed app; trying it on a real PC
 > (tray icon, shortcut) is still the final check. Live progress:
-> [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> [`docs/ROADMAP.md`](docs/ROADMAP.md). Taking the project over (a new session, model or agent)?
+> Start with [`docs/JOURNAL.md`](docs/JOURNAL.md).
 
 ![Tessera shell: Spaces, command bar, Favorites and Pinned tabs](docs/features/media/shell/clip-03-tabs.gif)
 
