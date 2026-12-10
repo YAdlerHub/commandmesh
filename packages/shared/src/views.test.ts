@@ -14,7 +14,7 @@ describe('shared contracts', () => {
   it('defines exactly the six views, each with a unique id and path', () => {
     // Every view is a capability. The only capabilities that are not views are named here, so a
     // seventh view cannot slip in as a capability by accident.
-    const notViews = ['terminal', 'agent'];
+    const notViews = ['terminal', 'agent', 'git'];
     expect(VIEWS.map((v) => v.id).sort()).toEqual(
       CapabilitySchema.options.filter((c) => !notViews.includes(c)).sort(),
     );

@@ -42,6 +42,14 @@ const HUB_KINDS = [
     needs: 'agent',
   },
   {
+    id: 'git',
+    label: 'Git changes',
+    summary:
+      'What changed in a repository, a diff of each file, commit, branches, push and pull requests.',
+    multiple: true,
+    needs: 'git',
+  },
+  {
     id: 'terminal',
     label: 'Terminal',
     summary: 'A shell on the machine the daemon runs on. It keeps running when you close the page.',

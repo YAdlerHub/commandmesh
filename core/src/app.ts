@@ -12,6 +12,8 @@ import { openDb } from './db.js';
 import { HubService } from './hub/service.js';
 import { registerHubRoutes } from './hub/routes.js';
 import { AgentRegistry } from './agent/registry.js';
+import { registerGitRoutes } from './git/routes.js';
+import { GitService, type GitServiceOptions } from './git/service.js';
 import { registerAgentRoutes } from './agent/routes.js';
 import { AgentService, type AgentServiceOptions } from './agent/service.js';
 import { realLaunchDeps, type LaunchDeps } from './agent/launch.js';
@@ -68,6 +70,8 @@ export interface BuildAppOptions {
    * the rest tunes the service.
    */
   agent?: { launchDeps?: Partial<LaunchDeps> } & Partial<Omit<AgentServiceOptions, 'registry'>>;
+  /** Git controls. `gitCommand`/`ghCommand` change which programs are run (tests). */
+  git?: GitServiceOptions;
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -78,9 +82,17 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const terminalService = pty ? new TerminalService({ pty, now, ...terminalOptions }) : null;
   // A capability is advertised only when it works here: terminals need a pseudo-terminal library
   // that loaded on this machine.
+  const gitService = new GitService(options.git);
+  const gitInfo = options.capabilities ? null : await gitService.info();
   const capabilities = [
     ...(options.capabilities ??
-      (['mesh', 'hub', 'agent', ...(terminalService ? ['terminal'] : [])] as const)),
+      ([
+        'mesh',
+        'hub',
+        'agent',
+        ...(terminalService ? ['terminal'] : []),
+        ...(gitInfo?.git.available ? ['git'] : []),
+      ] as const)),
   ];
 
   const dataDir = options.dataDir ?? resolveDataDir();
@@ -184,6 +196,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerHubRoutes(app, { service: hubService, store: hubStore, auth });
   if (terminalService) registerTerminalRoutes(app, { service: terminalService, auth, policy });
   registerAgentRoutes(app, { service: agentService, registry: agentRegistry, auth });
+  registerGitRoutes(app, { service: gitService, auth });
   registerWorkspaceRoutes(app, { store: new WorkspaceStore(db, now), auth });
 
   const webDir = options.webDir;

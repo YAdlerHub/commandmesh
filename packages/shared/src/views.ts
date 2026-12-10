@@ -16,6 +16,8 @@ export const CapabilitySchema = z.enum([
   'terminal',
   /** Coding agents that speak the Agent Client Protocol, run by the daemon as child processes. */
   'agent',
+  /** Git controls for a folder on the daemon's machine (the `git` program was found). */
+  'git',
 ]);
 export type Capability = z.infer<typeof CapabilitySchema>;
 

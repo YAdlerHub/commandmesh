@@ -2,6 +2,7 @@ export * from './agent.js';
 export * from './brand.js';
 export * from './desktop.js';
 export * from './frames.js';
+export * from './git.js';
 export * from './health.js';
 export * from './hub.js';
 export * from './mesh.js';

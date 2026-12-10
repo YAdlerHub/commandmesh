@@ -13,6 +13,7 @@ describe('resolveKinds', () => {
       'utilities',
       'session',
       'agent',
+      'git',
       'terminal',
       'settings',
     ]);
@@ -56,6 +57,14 @@ describe('resolveKinds', () => {
     expect(agent(['agent'], ['agent'])).toMatchObject({ available: true, multiple: true });
     expect(agent(['hub', 'terminal'], ['agent'])?.available).toBe(false);
     expect(agent(['agent'], [])?.available).toBe(false);
+  });
+
+  it('git controls need their own capability and open a new tab each time', () => {
+    const git = (caps: Parameters<typeof resolveKinds>[0], impl: string[]) =>
+      resolveKinds(caps, new Set(impl)).find((k) => k.id === 'git');
+    expect(git(['git'], ['git'])).toMatchObject({ available: true, multiple: true });
+    expect(git(['agent', 'terminal'], ['git'])?.available).toBe(false);
+    expect(git(['git'], [])?.available).toBe(false);
   });
 
   it('settings needs no daemon capability, only the module', () => {
