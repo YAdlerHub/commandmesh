@@ -74,12 +74,12 @@ async function main(): Promise<void> {
   });
   page.on('pageerror', (e) => recorded.push(`pageerror: ${e.message}`));
   page.on('requestfailed', (r) => {
-    // The page cancels two kinds of request on purpose (the event stream of a conversation it is
-    // leaving, a model list nobody waits for any more); the browser reports both as aborted.
+    // The page cancels two kinds of request on purpose (the event stream of a conversation or agent
+    // session it is leaving, a model list nobody waits for any more); the browser reports both as aborted.
     // Same exemption, and no wider, as the browser e2e fixture.
     const deliberate =
       r.failure()?.errorText === 'net::ERR_ABORTED' &&
-      /\/api\/v1\/hub\/(sessions\/[0-9a-f-]{36}\/events\?|providers\/[a-z]+\/models$)/.test(
+      /\/api\/v1\/(hub\/(sessions\/[0-9a-f-]{36}\/events\?|providers\/[a-z]+\/models$)|agent\/sessions\/[0-9a-f-]{36}\/events\?)/.test(
         r.url(),
       );
     if (!deliberate) recorded.push(`requestfailed: ${r.method()} ${r.url()}`);
