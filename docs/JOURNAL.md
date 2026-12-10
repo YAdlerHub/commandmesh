@@ -371,6 +371,16 @@ done`, kill them after) and `E2E_SLOW_SAVE=700` (delays every workspace save). A
   child environment. In the packaged app `process.execPath` is the Electron binary, so a child cannot
   be "node": that is why the smoke test checks the agent registry, not an agent round trip.
 - Provider fallback after the first streamed text or tool side effect is forbidden; keep a test.
+- **`node:path`'s `delimiter` and `sep` belong to the machine running the code**, not to the platform
+  you are modelling. Code that is tested with an injected `platform` must use `posix.delimiter` /
+  `win32.delimiter` (it did not, and the Windows CI job found it: `findExecutable` split a POSIX
+  `PATH` on `;`). A Linux host cannot catch this; only the Windows job can.
+- **Windows cannot remove a folder a process still holds** (`EBUSY`). Tests that start child processes in
+  a temp folder must wait for those processes to exit before `rmSync`, and use
+  `maxRetries`/`retryDelay`. `AgentService.processIds()` exists for exactly this.
+- **Read the check-run annotations** (`gh api repos/YAdlerHub/commandmesh/check-runs/<id>/annotations`):
+  failing vitest tests on CI show up there with the file, line and message even though the Actions log
+  is not readable. The check-run id comes from the check-runs listing (`.id`).
 
 **Process and tooling in this environment**
 

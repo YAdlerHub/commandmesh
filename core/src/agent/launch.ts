@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { statSync } from 'node:fs';
-import { delimiter as posixDelimiter, posix, win32 } from 'node:path';
+import { posix, win32 } from 'node:path';
 
 /** What launching needs from the machine. Injected so every platform's rules can be tested anywhere. */
 export interface LaunchDeps {
@@ -45,7 +45,7 @@ export function findExecutable(command: string, deps: LaunchDeps): string | null
   if (isAbsolutePath(command)) return variants(command).find((p) => deps.isRunnable(p)) ?? null;
 
   const dirs = (deps.env[win ? 'Path' : 'PATH'] ?? deps.env['PATH'] ?? '')
-    .split(win ? ';' : posixDelimiter)
+    .split(win ? win32.delimiter : posix.delimiter)
     .filter(Boolean);
   for (const dir of dirs) {
     const found = variants(path.join(dir, command)).find((p) => deps.isRunnable(p));

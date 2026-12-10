@@ -18,9 +18,28 @@ const FAKE_AGENT = fileURLToPath(new URL('./testing/fake-agent.ts', import.meta.
 
 const open: AgentService[] = [];
 const folders: string[] = [];
-afterEach(() => {
+/** True while a process with this id exists (signal 0 only asks; it sends nothing). */
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+afterEach(async () => {
+  const running = open.flatMap((service) => service.processIds());
   for (const service of open.splice(0)) service.close();
-  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
+  // An agent's working folder cannot be removed while the agent still holds it, which on Windows is
+  // an EBUSY error. Wait for the processes to be gone first, then remove with a few retries.
+  const end = Date.now() + 10_000;
+  while (running.some(alive) && Date.now() < end) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  for (const folder of folders.splice(0)) {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+  }
 });
 
 function setup(
