@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { currentPlatform, matchShortcut, type ShortcutAction } from './keymap.ts';
 import { useShell } from './ShellContext.tsx';
-import { useActions, type Actions } from './useActions.ts';
+import { useActions } from './useActions.ts';
 import { useCurrent } from './useCurrent.ts';
 import { useWorkspace } from './WorkspaceProvider.tsx';
 
@@ -29,9 +29,22 @@ export function Shortcuts() {
   const { tab, panes } = useCurrent();
   const { notify } = useWorkspace();
 
+  /**
+   * What a key press acts on, kept current as part of every commit. The listener is registered once
+   * and reads this when a key arrives, rather than being re-registered after each render: effects
+   * run after the browser has painted, so a listener re-registered that way can still hold the
+   * previous tab for a moment after the sidebar shows the new one, and a quick second press (or a
+   * held key) would step from the wrong place.
+   */
+  const latest = useRef({ actions, openPalette, toggleSidebar, tab, panes, notify });
+  useLayoutEffect(() => {
+    latest.current = { actions, openPalette, toggleSidebar, tab, panes, notify };
+  });
+
   useEffect(() => {
     /** Carries out the action; false when the key press was not used and should be left alone. */
-    const run = (action: ShortcutAction, a: Actions): boolean => {
+    const run = (action: ShortcutAction): boolean => {
+      const { actions: a, openPalette, toggleSidebar, tab, panes, notify } = latest.current;
       switch (action.type) {
         case 'palette':
           openPalette(action.query);
@@ -72,11 +85,11 @@ export function Shortcuts() {
         platform: currentPlatform(),
         editing: isEditing(e.target),
       });
-      if (action && run(action, actions)) e.preventDefault();
+      if (action && run(action)) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [actions, openPalette, toggleSidebar, tab, panes, notify]);
+  }, []);
 
   return null;
 }
