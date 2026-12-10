@@ -61,10 +61,12 @@ test.describe('quick command bar', () => {
   test('lists only the views that exist and opens one with the keyboard', async ({ page }) => {
     await openQuickBar(page);
     const items = page.getByTestId('quick-item');
-    // Only Mesh and Settings are built; the bar must not offer views that are "not implemented yet".
-    await expect(items).toHaveCount(2);
-    await expect(items.first()).toContainText('Open Mesh');
-    await expect(items.nth(1)).toContainText('Open Settings');
+    // Only the built views are offered; the bar must not offer views that are "not implemented yet".
+    await expect(items).toHaveCount(4);
+    await expect(items.nth(0)).toContainText('Open AI & CLI Hub');
+    await expect(items.nth(1)).toContainText('Open Mesh');
+    await expect(items.nth(2)).toContainText('Open AI chat');
+    await expect(items.nth(3)).toContainText('Open Settings');
     await expect(page.getByRole('option', { name: /Open Workflows/ })).toHaveCount(0);
 
     await page.getByTestId('quick-input').fill('xyz');

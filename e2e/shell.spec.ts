@@ -3,7 +3,7 @@ import { expect, test } from './fixtures.ts';
 import { resetWorkspace, signIn } from './workspace.ts';
 
 const VIEW_IDS = ['hub', 'workflows', 'tasks', 'memory', 'mesh', 'utilities'] as const;
-const BUILT = ['mesh', 'settings'];
+const BUILT = ['hub', 'mesh', 'settings'];
 
 test.beforeEach(async () => {
   await resetWorkspace();
@@ -52,12 +52,12 @@ test.describe('app shell', () => {
     page,
   }) => {
     await signIn(page);
-    await page.getByTestId('launch-hub').click({ force: true });
-    await expect(page.getByTestId('today')).not.toContainText('AI & CLI Hub');
+    await page.getByTestId('launch-workflows').click({ force: true });
+    await expect(page.getByTestId('today')).not.toContainText('Workflows');
     await expect(page.getByTestId('tab-row')).toHaveCount(0);
 
-    await page.goto('/open/hub');
-    await expect(page.getByTestId('tab-notice')).toContainText('AI & CLI Hub');
+    await page.goto('/open/workflows');
+    await expect(page.getByTestId('tab-notice')).toContainText('Workflows');
     await expect(page.getByTestId('tab-notice')).toContainText('Not implemented yet');
     await expect(page.getByTestId('tab-row')).toHaveCount(0); // no tab was created for it
 

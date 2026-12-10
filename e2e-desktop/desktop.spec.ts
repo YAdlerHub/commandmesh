@@ -75,8 +75,8 @@ test('the real Ctrl+Shift+Space opens the quick bar; Enter opens a view; Esc clo
   await expect.poll(() => quickVisible(run as RunningApp), { timeout: 10_000 }).toBe(true);
   const input = quick.getByTestId('quick-input');
   await expect(input).toBeFocused();
-  // Mesh and Settings are the two built views.
-  await expect(quick.getByTestId('quick-item')).toHaveCount(2);
+  // What this daemon can open: the Hub, Mesh, a new AI chat and Settings.
+  await expect(quick.getByTestId('quick-item')).toHaveCount(4);
 
   await input.pressSequentially('mes', { delay: 60 });
   await input.press('Enter');
