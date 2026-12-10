@@ -332,7 +332,12 @@ async function drag(
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2 + 9, from.y + from.height / 2 + 9, { steps: 4 });
   await page.mouse.move(x, y, { steps: 14 });
-  if (release) await page.mouse.up();
+  if (release) {
+    await page.mouse.up();
+    // dnd-kit swallows clicks for 50 ms after a drag ends (so releasing over a button is not also a
+    // click on it). A person cannot click that fast; the test must not either, or it fails by chance.
+    await page.waitForTimeout(100);
+  }
 }
 
 const link = (page: Page, title: string) => page.getByRole('link', { name: title, exact: true });
