@@ -59,11 +59,12 @@ export const test = base.extend<{ budget: ErrorBudget }>({
       page.on('pageerror', (err) => recorded.push(`pageerror: ${err.message}`));
       page.on('requestfailed', (req) => {
         // The page cancels two kinds of request on purpose, and the browser reports each as
-        // aborted: the event stream of a conversation it is leaving, and a model list nobody is
-        // waiting for any more (the provider was changed). Neither is a failure of page or daemon.
+        // aborted: the event stream of a conversation or agent session it is leaving, and a model
+        // list nobody is waiting for any more (the provider was changed). Neither is a failure of
+        // page or daemon.
         const closedStream =
           req.failure()?.errorText === 'net::ERR_ABORTED' &&
-          /\/api\/v1\/hub\/(sessions\/[0-9a-f-]{36}\/events\?|providers\/[a-z]+\/models$)/.test(
+          /\/api\/v1\/(hub\/(sessions\/[0-9a-f-]{36}\/events\?|providers\/[a-z]+\/models$)|agent\/sessions\/[0-9a-f-]{36}\/events\?)/.test(
             req.url(),
           );
         if (closedStream) return;
