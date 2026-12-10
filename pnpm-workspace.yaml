@@ -1,0 +1,8 @@
+packages:
+  - packages/*
+  - core
+  - apps/*
+  - node-agent
+onlyBuiltDependencies:
+  - electron
+  - esbuild

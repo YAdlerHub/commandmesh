@@ -1,0 +1,93 @@
+{
+  "slug": "agent",
+  "title": "Tessera coding agents: they ask, you decide",
+  "generatedAt": "2026-12-10T04:25:21.058Z",
+  "video": {
+    "mp4": "demo.mp4",
+    "durationSeconds": 155.7,
+    "mp4Bytes": 2299336
+  },
+  "clips": [
+    {
+      "file": "clip-01-start.gif",
+      "title": "Choose an agent and the folder it works in",
+      "startSeconds": 0,
+      "durationSeconds": 27.9,
+      "bytes": 3223188,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-02-talk.gif",
+      "title": "Talk to it: the reply streams in",
+      "startSeconds": 27.9,
+      "durationSeconds": 8.9,
+      "bytes": 554410,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-03-allow.gif",
+      "title": "An edit waits for you; allow it and see what changed",
+      "startSeconds": 36.8,
+      "durationSeconds": 13,
+      "bytes": 707708,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-04-reject.gif",
+      "title": "A command you do not want",
+      "startSeconds": 49.8,
+      "durationSeconds": 12.7,
+      "bytes": 924408,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-05-stop.gif",
+      "title": "Stop while it waits: nothing is approved",
+      "startSeconds": 62.6,
+      "durationSeconds": 15,
+      "bytes": 947884,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-06-plan.gif",
+      "title": "Plans and thoughts",
+      "startSeconds": 77.6,
+      "durationSeconds": 15.2,
+      "bytes": 987462,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-07-signin.gif",
+      "title": "An agent that needs you to sign in says so",
+      "startSeconds": 92.8,
+      "durationSeconds": 33.3,
+      "bytes": 2360645,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-08-hub.gif",
+      "title": "The Hub shows who is waiting, and it survives a reload",
+      "startSeconds": 126,
+      "durationSeconds": 29.6,
+      "bytes": 2546563,
+      "settings": "10fps 960px 96 colours"
+    }
+  ],
+  "screenshots": [
+    "01-start.png",
+    "02-added.png",
+    "03-ready.png",
+    "04-reply.png",
+    "05-waiting.png",
+    "06-allowed-diff.png",
+    "07-command-waiting.png",
+    "08-rejected.png",
+    "09-stopped.png",
+    "10-plan.png",
+    "11-sign-in.png",
+    "12-hub-list.png",
+    "13-answered-after-reload.png",
+    "14-confirm-end.png"
+  ],
+  "errorBudget": "zero unexpected console/page/network errors"
+}

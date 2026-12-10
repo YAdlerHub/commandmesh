@@ -1,0 +1,37 @@
+{
+  "name": "@aetheros/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AetherOS control-plane daemon: HTTP API, WebSocket mesh and static web UI host.",
+  "type": "module",
+  "main": "./dist/main.js",
+  "bin": {
+    "aetheros-core": "./dist/main.js"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -b tsconfig.build.json && tsc -p tsconfig.json",
+    "dev": "tsx watch --disable-warning=ExperimentalWarning src/main.ts",
+    "start": "node --disable-warning=ExperimentalWarning dist/main.js"
+  },
+  "dependencies": {
+    "@aetheros/shared": "workspace:*",
+    "@agentclientprotocol/sdk": "2.13.2",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/static": "^11.0.0",
+    "@fastify/websocket": "^11.3.8",
+    "@lydell/node-pty": "1.2.0-beta.18",
+    "fastify": "^5.12.8",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
+  },
+  "exports": {
+    "./app": {
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
+    }
+  }
+}

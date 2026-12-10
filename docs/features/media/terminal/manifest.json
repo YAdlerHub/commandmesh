@@ -1,0 +1,58 @@
+{
+  "slug": "terminal",
+  "title": "Tessera terminal tabs: a real shell that outlives the page",
+  "generatedAt": "2026-12-10T02:50:20.082Z",
+  "video": {
+    "mp4": "demo.mp4",
+    "durationSeconds": 87.6,
+    "mp4Bytes": 966100
+  },
+  "clips": [
+    {
+      "file": "clip-01-open.gif",
+      "title": "Open a terminal from the command bar",
+      "startSeconds": 0,
+      "durationSeconds": 11.9,
+      "bytes": 1557226,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-02-use.gif",
+      "title": "Run commands: colour, streaming output, keys that stay with the shell",
+      "startSeconds": 11.9,
+      "durationSeconds": 34.9,
+      "bytes": 1493765,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-03-persist.gif",
+      "title": "It keeps running when the page goes away",
+      "startSeconds": 46.8,
+      "durationSeconds": 17.1,
+      "bytes": 1206168,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-04-end.gif",
+      "title": "It ends, and says how",
+      "startSeconds": 63.8,
+      "durationSeconds": 23.8,
+      "bytes": 909569,
+      "settings": "10fps 960px 96 colours"
+    }
+  ],
+  "screenshots": [
+    "01-start.png",
+    "02-open.png",
+    "03-colour.png",
+    "04-streaming.png",
+    "05-keys.png",
+    "06-after-reload.png",
+    "07-hub-list.png",
+    "08-exited.png",
+    "09-removed.png",
+    "10-confirm-stop.png",
+    "11-stopped.png"
+  ],
+  "errorBudget": "zero unexpected console/page/network errors"
+}

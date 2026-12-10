@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+/* Design tokens: flat, dense, dark-first. No gradients, glow or decorative effects. */
+@theme {
+  --color-obsidian: #0b0f14;
+  --color-gunmetal: #141921;
+  --color-line: #1e2530;
+  --color-titanium: #e2e8f0;
+  --color-muted: #8b98a9;
+  --color-cobalt: #3b82f6;
+  --color-cobalt-dim: #1d3a66;
+  --color-ok: #3fb950;
+  --color-danger: #f85149;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono:
+    ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+/* The active Space's accent. Flat colour only; the shell sets --accent per Space. */
+@theme inline {
+  --color-accent: var(--accent);
+}
+
+:root {
+  --accent: #3b82f6;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-obsidian);
+    color: var(--color-titanium);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  button,
+  input,
+  select {
+    font: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt);
+    outline-offset: 1px;
+  }
+}

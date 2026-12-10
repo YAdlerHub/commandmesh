@@ -1,0 +1,96 @@
+{
+  "slug": "shell",
+  "title": "Tessera shell: Spaces, Favorites / Pinned / Today, command bar, archive, shared layout",
+  "generatedAt": "2026-12-09T21:01:44.187Z",
+  "video": {
+    "mp4": "demo.mp4",
+    "durationSeconds": 99.2,
+    "mp4Bytes": 1200748
+  },
+  "clips": [
+    {
+      "file": "clip-01-sign-in.gif",
+      "title": "Locked until signed in",
+      "startSeconds": 0,
+      "durationSeconds": 6.5,
+      "bytes": 693801,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-02-home.gif",
+      "title": "A Space, its tiers and what can be opened",
+      "startSeconds": 6.5,
+      "durationSeconds": 8.9,
+      "bytes": 271254,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-03-tabs.gif",
+      "title": "Open views as tabs, from the launcher and the command bar",
+      "startSeconds": 15.4,
+      "durationSeconds": 16.3,
+      "bytes": 1673442,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-04-tiers.gif",
+      "title": "Pin a tab and add one to Favorites",
+      "startSeconds": 31.7,
+      "durationSeconds": 8.9,
+      "bytes": 653201,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-05-spaces.gif",
+      "title": "A second Space with its own tabs and accent",
+      "startSeconds": 40.6,
+      "durationSeconds": 16.9,
+      "bytes": 868926,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-06-archive.gif",
+      "title": "Closing archives; the Archive restores",
+      "startSeconds": 57.5,
+      "durationSeconds": 22,
+      "bytes": 1618389,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-07-persist.gif",
+      "title": "The layout lives in the daemon, so it survives a reload",
+      "startSeconds": 79.6,
+      "durationSeconds": 3.4,
+      "bytes": 317255,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-08-outage.gif",
+      "title": "Sidebar toggle, and an honest outage and recovery",
+      "startSeconds": 83,
+      "durationSeconds": 16.2,
+      "bytes": 801698,
+      "settings": "10fps 960px 96 colours"
+    }
+  ],
+  "screenshots": [
+    "01-locked.png",
+    "02-space-home.png",
+    "03-not-built-yet.png",
+    "04-mesh-tab.png",
+    "05-command-bar.png",
+    "06-settings-tab.png",
+    "07-tab-menu.png",
+    "08-favorites-and-pinned.png",
+    "09-new-space.png",
+    "10-second-space.png",
+    "11-archived.png",
+    "12-archive.png",
+    "13-home-again.png",
+    "14-after-reload.png",
+    "15-sidebar-hidden.png",
+    "16-daemon-unreachable.png",
+    "17-recovered.png"
+  ],
+  "errorBudget": "zero unexpected console/page/network errors"
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@aetheros/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tessera desktop shell: tray, quick command bar, window state, local node agent supervision.",
+  "type": "module",
+  "main": "./app/main.js",
+  "scripts": {
+    "build": "node --import tsx scripts/bundle.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "electron app",
+    "dist:dir": "pnpm run build && electron-builder --dir --config electron-builder.yml",
+    "dist:win": "pnpm run build && electron-builder --win nsis msi --x64 --publish never --config electron-builder.yml"
+  },
+  "dependencies": {
+    "@aetheros/shared": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@aetheros/core": "workspace:*",
+    "@aetheros/node-agent": "workspace:*",
+    "@aetheros/web": "workspace:*",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  }
+}
