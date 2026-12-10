@@ -5,7 +5,7 @@ import {
   type AgentSessionDetail,
 } from '@aetheros/shared';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,26 +29,36 @@ function alive(pid: number): boolean {
   }
 }
 
-/** For a failure message only: the programs this test process started and that still run. */
-function childrenOfThisProcess(): string {
-  try {
-    return process.platform === 'win32'
-      ? execFileSync(
-          'powershell',
-          [
-            '-NoProfile',
-            '-Command',
-            `Get-CimInstance Win32_Process -Filter "ParentProcessId=${process.pid}" | ` +
-              'ForEach-Object { "$($_.ProcessId) $($_.Name) $($_.CommandLine)" }',
-          ],
-          { encoding: 'utf8', timeout: 10_000 },
-        ).trim() || '(none)'
-      : execFileSync('ps', ['-o', 'pid,command', '--ppid', String(process.pid)], {
+/** For a failure message only: what could be holding a folder that cannot be removed. */
+function whatHolds(folder: string): string {
+  const powershell = (script: string): string => {
+    try {
+      return (
+        execFileSync('powershell', ['-NoProfile', '-Command', script], {
           encoding: 'utf8',
-        }).trim();
+          timeout: 20_000,
+        }).trim() || '(none)'
+      );
+    } catch (error) {
+      return `(failed: ${error instanceof Error ? error.message : String(error)})`;
+    }
+  };
+  if (process.platform !== 'win32') return '(only listed on Windows)';
+  let left: string;
+  try {
+    left = JSON.stringify(readdirSync(folder, { recursive: true }));
   } catch (error) {
-    return `(could not list: ${error instanceof Error ? error.message : String(error)})`;
+    left = `(cannot list: ${error instanceof Error ? error.message : String(error)})`;
   }
+  return [
+    `left in the folder: ${left}`,
+    `processes that mention the agent: ${powershell(
+      'Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*fake-agent*" -or $_.CommandLine -like "*agent-test-*" } | ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) $($_.Name) $($_.CommandLine)" }',
+    )}`,
+    `Remove-Item says: ${powershell(
+      `try { Remove-Item -LiteralPath '${folder}' -Recurse -Force -ErrorAction Stop; "removed" } catch { $_.Exception.Message }`,
+    )}`,
+  ].join('\n');
 }
 
 afterEach(async () => {
@@ -68,7 +78,7 @@ afterEach(async () => {
       throw new Error(
         `${error instanceof Error ? error.message : String(error)}\n` +
           `agent processes still alive: ${JSON.stringify(running.filter(alive))}\n` +
-          `children of this process:\n${childrenOfThisProcess()}`,
+          whatHolds(folder),
         { cause: error },
       );
     }
