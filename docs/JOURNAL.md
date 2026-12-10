@@ -25,9 +25,10 @@ Claude session `https://claude.ai/code/session_01Q4Q9nkkFhE7oN6G8xXRo95`.
    started.
 3. **Branch and PR.** One branch, `claude/bold-cerf-oro1vd`, one long-lived **draft** PR, #2 on
    `YAdlerHub/commandmesh`. Never push anywhere else, never merge, never mark it ready: the repository
-   owner signs off. Last head with a full green CI is `3ee550d` (S4b). The five S4c commits listed in §8
-   were pushed together with this journal so the handoff survives the container; **their CI result is
-   unknown when this was written, so read the check-runs of the branch head first** (§1.5).
+   owner signs off. **The S4c commits are pushed and CI is green on `3f1d238`** (all seven jobs accounted
+   for: six success, the draft-release job skipped by design), including the Windows logic job that
+   ran the agent tests and the real `.cmd`-shim test, and the Windows installer's smoke test. The PR
+   body has no S4c section yet (§8).
 4. **The next thing to do** is §8: finish S4c (mutation checks, proof recording, feature doc, roadmap
    and licence-register edits, the Phase Gate, push, CI, PR body, send the proof to the owner).
 5. **Rules that always apply** are in `AGENTS.md` and §1. The short form: make decisions yourself
@@ -487,6 +488,10 @@ StartForm,Items,AgentsPanel,status}.tsx`, registry, `nav.ts` entry, Hub panel.
   `E2E_SLOW_SAVE=700` since S4c landed.
 - Desktop e2e under Xvfb: **9 passed**. Packaged `--smoke-test`: `SMOKE_OK` with
   `"agents":{"ok":true,"detail":"agents: gemini, claude"}` and the terminal round trip.
+- CI on `3f1d238`: Ubuntu verify + browser e2e, Xvfb desktop e2e, macOS logic tests, **Windows logic tests
+  (including the real `.cmd` shim launching the fake agent through `cmd.exe`)** and the Windows
+  installer build/install/smoke job all passed. The first Windows run had found two real problems
+  (see §6: the PATH delimiter and the EBUSY teardown), fixed at the root.
 - Real Gemini CLI 0.73.0: handshake and `auth_required` verified (opt-in test). **No real agent turn
   was ever run** (needs a login this container does not have).
 - Fake agent driven by the real SDK client: initialize, auth-required, authenticate, edit permission
@@ -501,7 +506,8 @@ StartForm,Items,AgentsPanel,status}.tsx`, registry, `nav.ts` entry, Hub panel.
 - The `fs` and `terminal` client capabilities are not offered; `usage_update`, modes and slash-command
   lists are not shown.
 - No notification when an approval waits while you are on another tab (the Hub panel polls every 3 s).
-- Windows `.cmd` shim handling is covered by unit tests and a CI test, not by a hand test.
+- Windows `.cmd` shim handling is covered by unit tests and a CI test on a real Windows runner (it
+  launches the fake agent through a `.cmd` file), not by a hand test on a real PC.
 - Codex has no confirmed ACP adapter; Antigravity unverified.
 - `@agentclientprotocol/claude-agent-acp` is a documented built-in but was not installed or run here.
 
@@ -509,10 +515,10 @@ StartForm,Items,AgentsPanel,status}.tsx`, registry, `nav.ts` entry, Hub panel.
 
 ## 8. Exactly what to do next (ordered)
 
-State at handoff: S4c is five commits on top of `3ee550d` (`6e08f5c`, `5cc4adf`, `47c7fba`, `f91479b`,
-`37fd7f0`), followed by one docs commit (this journal, README/ROADMAP/AGENTS pointers). They were pushed
-only to keep the work safe: **the PR body has no S4c section yet, there is no proof, and CI on them has
-not been read.** I was starting the mutation checks when the owner asked for this handoff.
+State at handoff: S4c is pushed (`6e08f5c` … `37fd7f0`, then this journal and three Windows fixes,
+head `3f1d238` at the time of writing; use `git log` for the current head). CI on it is green. **The PR
+body has no S4c section, there is no recorded proof and no feature doc yet.** I was starting the mutation
+checks when the owner asked for this handoff.
 
 **A. Finish S4c (task #16)**
 
