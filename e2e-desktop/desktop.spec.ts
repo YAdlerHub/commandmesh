@@ -76,7 +76,7 @@ test('the real Ctrl+Shift+Space opens the quick bar; Enter opens a view; Esc clo
   const input = quick.getByTestId('quick-input');
   await expect(input).toBeFocused();
   // What this daemon can open: the Hub, Mesh, a new AI chat, a coding agent, a terminal and Settings.
-  await expect(quick.getByTestId('quick-item')).toHaveCount(6);
+  await expect(quick.getByTestId('quick-item')).toHaveCount(7);
 
   await input.pressSequentially('mes', { delay: 60 });
   await input.press('Enter');

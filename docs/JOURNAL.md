@@ -5,7 +5,7 @@ so that you can continue without the earlier conversation. It says what the proj
 owner asked for, what is built and what is only claimed, how to run and prove everything, every trap
 that cost time, and the exact next steps. Where something is unverified it says so.
 
-Last updated: 10 Dec 2026, at the end of stage **S4c** (coding-agent sessions), before S4d. Written by the
+Last updated: 10 Dec 2026, at the end of stage **S4d** (Git changes tab), before S4e. Written by the
 Claude session `https://claude.ai/code/session_01Q4Q9nkkFhE7oN6G8xXRo95`.
 
 ---
@@ -21,8 +21,7 @@ Claude session `https://claude.ai/code/session_01Q4Q9nkkFhE7oN6G8xXRo95`.
 2. **Where it stands.** Built and proven on Linux, with Windows and macOS covered by CI only: P0, P1,
    P2, S0, S1 (shell), S2 (interaction), S4a (AI chat + key vault), S4b (terminals), **S4c (coding
    agents over ACP: built, mutation-checked, proven by a recording, documented in
-   `docs/features/agent-sessions.md`; no live agent session has ever been run)**. S4d/e (diffs, Git/PR
-   controls, remote execution) and everything after (tasks, workflows, memory, utilities, Android,
+   `docs/features/agent-sessions.md`; no live agent session has ever been run)**. S4d (Git changes tab: built, see `docs/features/git-changes.md`) is built; S4e (remote execution) and everything after (tasks, workflows, memory, utilities, Android,
    hardening) is not started.
 3. **Branch and PR.** One branch, `claude/bold-cerf-oro1vd`, one long-lived **draft** PR, #2 on
    `YAdlerHub/commandmesh`. Never push anywhere else, never merge, never mark it ready: the repository
@@ -32,7 +31,7 @@ Claude session `https://claude.ai/code/session_01Q4Q9nkkFhE7oN6G8xXRo95`.
    (e2e gap closures, icon/"Not finished"/Hub-row fixes, proof recording, feature doc) are pushed with
    the Phase Gate described in §8; read the check-runs of the current head with the command in §10
    rather than trusting this sentence.
-4. **The next thing to do** is §8 part B: **S4d** (diff viewer + Git/PR controls), then S4e (remote
+4. **The next thing to do** is §8 part B: **S4e** (remote
    execution through nodes), then P4 to P9.
 5. **Rules that always apply** are in `AGENTS.md` and §1. The short form: make decisions yourself
    (the owner does not want to be asked), prove every user-visible feature with a real recording of
@@ -539,9 +538,7 @@ check-runs (§10) before building on it.
 
 **B. Then the rest of P3**
 
-- **S4d**: a diff viewer for working-tree changes plus Git and PR controls (status, stage, commit,
-  branch, create PR through `gh api` or the daemon). `apps/web/src/lib/diff.ts` is reusable. Must run
-  in an allowlisted folder/worktree.
+- **S4d (BUILT)**: Git changes tab, capability `git`, `core/src/git/`, `apps/web/src/views/git/`. Lessons: a loaded diff must be keyed to its file (stale diff bug); the e2e budget needs `budget.allow` for expected 400/422; new untracked files cannot be restored by `git checkout` after a mutation, so commit before mutating; the quick bar now lists 7 items.
 - **S4e**: remote execution through nodes (run an agent or terminal on a paired node through the mesh,
   streaming output, cancellation, reconnect replay). Reuse the mesh job protocol and the replay pattern.
 - Telemetry: measured token/cache/cost already exist for chat; surface agent usage only when the agent

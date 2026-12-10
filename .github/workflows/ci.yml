@@ -126,4 +126,4 @@ jobs:
       # core/src/agent starts real child processes (a protocol-faithful fake agent) and, on Windows,
       # an agent that is only a .cmd file, the way npm installs a command-line tool.
       - name: Node agent, mesh, terminal, coding agent and desktop tests
-        run: pnpm exec vitest run node-agent core/src/mesh core/src/terminal core/src/agent packages/shared apps/desktop
+        run: pnpm exec vitest run node-agent core/src/mesh core/src/terminal core/src/agent core/src/git packages/shared apps/desktop

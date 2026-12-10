@@ -1,0 +1,65 @@
+{
+  "slug": "git",
+  "title": "Tessera Git changes: read, stage, commit, branch, push",
+  "generatedAt": "2026-12-10T06:45:25.600Z",
+  "video": {
+    "mp4": "demo.mp4",
+    "durationSeconds": 61.9,
+    "mp4Bytes": 881622
+  },
+  "clips": [
+    {
+      "file": "clip-01-open.gif",
+      "title": "Open a repository",
+      "startSeconds": 0,
+      "durationSeconds": 11.3,
+      "bytes": 2037342,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-02-diff.gif",
+      "title": "See exactly what changed",
+      "startSeconds": 11.3,
+      "durationSeconds": 10.5,
+      "bytes": 651550,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-03-commit.gif",
+      "title": "Stage and commit",
+      "startSeconds": 21.8,
+      "durationSeconds": 20.1,
+      "bytes": 1238897,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-04-branch.gif",
+      "title": "Branches",
+      "startSeconds": 41.9,
+      "durationSeconds": 10.2,
+      "bytes": 556527,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-05-push.gif",
+      "title": "Push and pull request",
+      "startSeconds": 52.2,
+      "durationSeconds": 9.7,
+      "bytes": 597664,
+      "settings": "10fps 960px 96 colours"
+    }
+  ],
+  "screenshots": [
+    "01-start.png",
+    "02-changes.png",
+    "03-diff-staged.png",
+    "04-diff-new.png",
+    "05-staged.png",
+    "06-committed.png",
+    "07-bad-branch.png",
+    "08-branch.png",
+    "09-pushed.png",
+    "10-pr-form.png"
+  ],
+  "errorBudget": "zero unexpected console/page/network errors"
+}

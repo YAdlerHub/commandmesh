@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { GIT_API, type GitInfo } from '@aetheros/shared';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { devNull } from 'node:os';
 import { join } from 'node:path';
 import { ownerApi, tempDir } from './agent.ts';
 import { expect, test } from './fixtures.ts';
@@ -14,7 +15,7 @@ const run = (cwd: string, ...args: string[]): string =>
   execFileSync('git', args, {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
+    env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' },
   });
 
 /** A repository with one commit, a modified file, a new file and a file staged already. */
