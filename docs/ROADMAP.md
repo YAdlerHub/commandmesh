@@ -13,6 +13,7 @@ and `docs/features/<slug>.md` written. Nothing is marked done on the strength of
 | S1    | Tessera shell: Spaces, tiers, tabs, command bar, daemon workspace API     | **Built**   |
 | S2    | Split view, drag-and-drop, pinned folders, full keyboard map              | **Built**   |
 | S4a   | Hub: provider keys, streaming chat tabs, routing, measured usage          | **Built**   |
+| S4b   | Hub: persistent terminal tabs (real shells that outlive the page)         | **Built**   |
 | P3    | View 1: AI & CLI Hub (ACP client, provider router, PTY tabs, telemetry)   | In progress |
 | P4    | View 3: Task board                                                        | Not started |
 | P5    | View 2: Workflow canvas                                                   | Not started |
@@ -39,9 +40,16 @@ tabs whose replies run inside the daemon, a router that may fall back only befor
 shown, and token counts that are only ever what a provider reported. It is verified against local
 stand-ins for the providers' streaming formats (unit, integration through the real daemon, 12 browser
 e2e with axe, a recorded and asserted proof). **No live provider has been tried**, there is no key
-here, and the vault key lives on the same disk as the vault. Still to come in P3: persistent PTY
-terminal tabs (S4b), ACP agent sessions with approvals (S4c), diffs, Git/PR controls and remote
-execution through nodes (S4d/e). See `docs/features/hub-chat.md`.
+here, and the vault key lives on the same disk as the vault. See `docs/features/hub-chat.md`.
+
+S4b is **Built**, not Done: terminal tabs run a real shell in the daemon, keep it running when the page
+goes away, resume without repeating or losing output after a dropped connection, and list in the Hub.
+Verified by unit and daemon tests (including a real shell), 10 browser e2e with axe, mutation checks
+and a recorded, asserted proof, and the packaged Linux app's smoke test starts a terminal. **Not
+verified:** a Windows desktop (CI runs the real-shell tests under ConPTY and the installer's smoke
+test starts a terminal, but nobody has used one), and a terminal is **not sandboxed** (the folder only
+sets where it starts). Still to come in P3: ACP agent sessions with approvals (S4c), diffs, Git/PR
+controls and remote execution through nodes (S4d/e). See `docs/features/terminal.md`.
 
 P2 is **Built**, not Done: it is verified on Linux, and Windows CI builds both installers, installs
 them silently and smoke-launches the installed app. Still outstanding is trying it on a real Windows

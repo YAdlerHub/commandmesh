@@ -13,8 +13,9 @@ owner should review before shipping a commercial product.
 | `@dnd-kit/sortable`        | 10.0.0          | MIT        |                                 |
 | `@dnd-kit/utilities`       | 3.2.2           | MIT        |                                 |
 | `@agentclientprotocol/sdk` | 2.13.2          | Apache-2.0 | Planned for S4c                 |
-| `@xterm/xterm`             | 6.0.0           | MIT        | Planned for S4b                 |
-| `@lydell/node-pty`         | 1.2.0-beta.18   | MIT        | Planned for S4b; prebuilt, beta |
+| `@xterm/xterm`             | 6.0.0           | MIT        | In use (S4b), lazy-loaded chunk |
+| `@xterm/addon-fit`         | 0.11.0          | MIT        | In use (S4b)                    |
+| `@lydell/node-pty`         | 1.2.0-beta.18   | MIT        | In use (S4b); prebuilt, beta    |
 
 S4a (chat, vault, provider router) added **no third-party dependency**: encryption is `node:crypto`
 (AES-256-GCM), storage is `node:sqlite`, and the five provider adapters speak each vendor's public

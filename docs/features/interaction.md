@@ -42,6 +42,7 @@ the only tab kinds, and everything here arranges them.
 | Keys                              | Does                                                                      | Where                               |
 | --------------------------------- | ------------------------------------------------------------------------- | ----------------------------------- |
 | `Ctrl+K` / `⌘K`                   | Command bar                                                               | everywhere                          |
+| `Alt+K`                           | Same as `Ctrl+K`, and the one that works inside a terminal tab            | everywhere                          |
 | `Ctrl+B` / `⌘B`                   | Show or hide the sidebar                                                  | everywhere                          |
 | `Alt+↑` / `Alt+↓`                 | Previous / next tab: Favorites, folders, Pinned, then Today; wraps        | everywhere                          |
 | `Alt+Shift+←` / `Alt+Shift+→`     | Previous / next Space; wraps                                              | everywhere                          |
@@ -59,7 +60,10 @@ A web browser keeps `Ctrl+T`, `Ctrl+L`, `Ctrl+W`, `Ctrl+Shift+T`, `Ctrl+1…9` a
 itself and never lets a page see them, so the table marks them "Desktop app only" (Settings shows
 the same tag) and a unit test fails if any of them is ever listed as working everywhere. Keys that
 mean something inside a text box are left to the box, nothing fires while a dialog is open, and
-`⌘W` stays with the window menu on a Mac.
+`⌘W` stays with the window menu on a Mac. **A terminal tab keeps every key for the program in
+it** (`Ctrl+K`, `Ctrl+W`, `Ctrl+L`, `Ctrl+B` all mean something to a shell); only the shortcuts marked
+`inTerminal` in the table (`Alt+K`, `Alt+↑/↓`, `Alt+Shift+←/→`, `Alt+W`) pass through it. See
+[Terminal tabs](terminal.md).
 
 ## Architecture
 
