@@ -128,9 +128,9 @@ const scenario: Scenario = {
     await ctx.key('Alt+k');
     await expect(page.getByTestId('palette-input')).toBeFocused();
     await ctx.pause(1400);
+    await ctx.shot('05-keys');
     await ctx.key('Escape');
     await expect(page.getByTestId('command-palette')).toHaveCount(0);
-    await ctx.shot('05-keys');
 
     /* 3 ─ it outlives the page */
     ctx.chapter('persist', 'It keeps running when the page goes away');
