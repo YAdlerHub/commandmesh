@@ -4,25 +4,25 @@ Single source of truth for build progress. A phase is **Done** only when its Pha
 `pnpm verify` green, `pnpm e2e` green, real-user proof recorded under `docs/features/media/<slug>/`,
 and `docs/features/<slug>.md` written. Nothing is marked done on the strength of a diff alone.
 
-| Phase | Scope                                                                     | Status      |
-| ----- | ------------------------------------------------------------------------- | ----------- |
-| P0    | Monorepo, tooling, design tokens, app shell, proof pipeline, CI           | **Done**    |
-| P1    | Core + mesh protocol + node agent + View 5 (Mesh & Mobile Control Center) | **Done**    |
-| P2    | Electron desktop app, tray, `Ctrl+Shift+Space`, installer, release flow   | **Built**   |
-| S0    | Research record: Arc UX, landscape, licence register, ADR 0001            | **Done**    |
-| S1    | Tessera shell: Spaces, tiers, tabs, command bar, daemon workspace API     | **Built**   |
-| S2    | Split view, drag-and-drop, pinned folders, full keyboard map              | **Built**   |
-| S4a   | Hub: provider keys, streaming chat tabs, routing, measured usage          | **Built**   |
-| S4b   | Hub: persistent terminal tabs (real shells that outlive the page)         | **Built**   |
-| S4c   | Hub: coding-agent sessions over ACP, with approvals                       | **Built**   |
-| S4d   | Hub: Git changes tab (diffs, stage, commit, branches, push, PR)           | **Built**   |
-| P3    | View 1: AI & CLI Hub (ACP client, provider router, PTY tabs, telemetry)   | In progress |
-| P4    | View 3: Task board                                                        | Not started |
-| P5    | View 2: Workflow canvas                                                   | Not started |
-| P6    | View 4: Memory, wiki and knowledge graph                                  | Not started |
-| P7    | View 6: Utilities, security and integrations                              | Not started |
-| P8    | Android companion app                                                     | Not started |
-| P9    | Cross-view regression suite, accessibility/perf pass, README showcase     | Not started |
+| Phase | Scope                                                                     | Status             |
+| ----- | ------------------------------------------------------------------------- | ------------------ |
+| P0    | Monorepo, tooling, design tokens, app shell, proof pipeline, CI           | **Done**           |
+| P1    | Core + mesh protocol + node agent + View 5 (Mesh & Mobile Control Center) | **Done**           |
+| P2    | Electron desktop app, tray, `Ctrl+Shift+Space`, installer, release flow   | **Built**          |
+| S0    | Research record: Arc UX, landscape, licence register, ADR 0001            | **Done**           |
+| S1    | Tessera shell: Spaces, tiers, tabs, command bar, daemon workspace API     | **Built**          |
+| S2    | Split view, drag-and-drop, pinned folders, full keyboard map              | **Built**          |
+| S4a   | Hub: provider keys, streaming chat tabs, routing, measured usage          | **Built**          |
+| S4b   | Hub: persistent terminal tabs (real shells that outlive the page)         | **Built**          |
+| S4c   | Hub: coding-agent sessions over ACP, with approvals                       | **Built**          |
+| S4d   | Hub: Git changes tab (diffs, stage, commit, branches, push, PR)           | Written, not gated |
+| P3    | View 1: AI & CLI Hub (ACP client, provider router, PTY tabs, telemetry)   | In progress        |
+| P4    | View 3: Task board                                                        | Not started        |
+| P5    | View 2: Workflow canvas                                                   | Not started        |
+| P6    | View 4: Memory, wiki and knowledge graph                                  | Not started        |
+| P7    | View 6: Utilities, security and integrations                              | Not started        |
+| P8    | Android companion app                                                     | Not started        |
+| P9    | Cross-view regression suite, accessibility/perf pass, README showcase     | Not started        |
 
 S1 is **Built**, not Done: it is verified on Linux (unit, browser e2e with axe and a zero-error
 budget, desktop e2e, recorded proofs). What is still open is CI on the renamed Windows workflow, the
@@ -66,7 +66,7 @@ checked only as far as its handshake and its "sign in first" answer, and the Cla
 installed. Agents are **not sandboxed**, and sessions live in memory. See
 `docs/features/agent-sessions.md`.
 
-S4d is **Built**, not Done: a Git tab shows staged, changed and untracked files with a line diff, stages, commits, switches and creates branches, pushes, and opens a pull request through `gh` (disabled with the reason when `gh` is missing). Verified against real git repositories (28 daemon tests), 10 browser e2e with axe, 8 mutation checks and a recorded proof. **Not verified:** a real pull request on GitHub; there is no directory allowlist yet. Remaining in P3: remote execution through nodes (S4e). See `docs/features/git-changes.md`.
+S4d is **written but not gated** (local verify, browser e2e, desktop e2e and smoke pass; the Windows logic CI job is red on one test, a short-vs-long temp path in `core/src/git/git.test.ts`, so it is not called Built): a Git tab shows staged, changed and untracked files with a line diff, stages, commits, switches and creates branches, pushes, and opens a pull request through `gh` (disabled with the reason when `gh` is missing). Verified against real git repositories (28 daemon tests), 10 browser e2e with axe, 8 mutation checks and a recorded proof. **Not verified:** a real pull request on GitHub; there is no directory allowlist yet. Remaining in P3: remote execution through nodes (S4e). See `docs/features/git-changes.md`.
 
 P2 is **Built**, not Done: it is verified on Linux, and Windows CI builds both installers, installs
 them silently and smoke-launches the installed app. Still outstanding is trying it on a real Windows

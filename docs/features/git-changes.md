@@ -1,5 +1,7 @@
 # AI & CLI Hub, part 4: Git changes tab (S4d)
 
+> **Status: written, not yet gated.** Local checks pass; the Windows CI logic job has one failing test (temp-path form). Not called Built until CI is green.
+
 See what changed in a repository, read a line diff of each file, stage, commit, switch or create a
 branch, push, and open a pull request, in a tab. It works on the folder you point it at, on the
 machine the daemon runs on. Running work on **other** machines through nodes (S4e) is not part of

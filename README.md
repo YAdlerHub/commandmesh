@@ -14,8 +14,8 @@ platform for your AI CLIs, model subscriptions, computers and phone.
 > the page closes (not sandboxed; verified on Linux, on Windows only through CI). **Coding-agent
 > tabs** run an ACP agent (Gemini CLI, Claude through its adapter, or your own) that asks before it
 > acts: only a person can answer a permission request, and Stop cancels, never approves. They were
-> verified against a stand-in agent; **no live agent session has been run**. **Git changes tabs** show diffs and
-> stage, commit, branch and push (pull requests need `gh`; none was opened for real). Remote
+> verified against a stand-in agent; **no live agent session has been run**. **Git changes tabs** (written, not yet
+> through every CI check) show diffs and stage, commit, branch and push (pull requests need `gh`; none was opened for real). Remote
 > execution and the other four views are not built yet, and the app says so instead of faking them. Tessera is a provisional name (no
 > trademark search yet); internal identifiers still say `aetheros`. Windows CI builds the
 > installers, installs them silently and smoke-launches the installed app; trying it on a real PC

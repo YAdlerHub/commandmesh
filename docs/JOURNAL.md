@@ -5,7 +5,7 @@ so that you can continue without the earlier conversation. It says what the proj
 owner asked for, what is built and what is only claimed, how to run and prove everything, every trap
 that cost time, and the exact next steps. Where something is unverified it says so.
 
-Last updated: 10 Dec 2026, at the end of stage **S4d** (Git changes tab), before S4e. Written by the
+Last updated: 10 Dec 2026, after S4c (built, gated) with S4d written but not gated; S4e not started. Written by the
 Claude session `https://claude.ai/code/session_01Q4Q9nkkFhE7oN6G8xXRo95`.
 
 ---
@@ -21,7 +21,7 @@ Claude session `https://claude.ai/code/session_01Q4Q9nkkFhE7oN6G8xXRo95`.
 2. **Where it stands.** Built and proven on Linux, with Windows and macOS covered by CI only: P0, P1,
    P2, S0, S1 (shell), S2 (interaction), S4a (AI chat + key vault), S4b (terminals), **S4c (coding
    agents over ACP: built, mutation-checked, proven by a recording, documented in
-   `docs/features/agent-sessions.md`; no live agent session has ever been run)**. S4d (Git changes tab: built, see `docs/features/git-changes.md`) is built; S4e (remote execution) and everything after (tasks, workflows, memory, utilities, Android,
+   `docs/features/agent-sessions.md`; no live agent session has ever been run)**. S4d (Git changes tab, `docs/features/git-changes.md`) is **written but not gated: Windows CI red on one test**; S4e (remote execution) and everything after (tasks, workflows, memory, utilities, Android,
    hardening) is not started.
 3. **Branch and PR.** One branch, `claude/bold-cerf-oro1vd`, one long-lived **draft** PR, #2 on
    `YAdlerHub/commandmesh`. Never push anywhere else, never merge, never mark it ready: the repository
@@ -538,7 +538,7 @@ check-runs (§10) before building on it.
 
 **B. Then the rest of P3**
 
-- **S4d (BUILT)**: Git changes tab, capability `git`, `core/src/git/`, `apps/web/src/views/git/`. Lessons: a loaded diff must be keyed to its file (stale diff bug); the e2e budget needs `budget.allow` for expected 400/422; new untracked files cannot be restored by `git checkout` after a mutation, so commit before mutating; the quick bar now lists 7 items.
+- **S4d (WRITTEN, NOT GATED; see docs/NEXT.md step 1)**: Git changes tab, capability `git`, `core/src/git/`, `apps/web/src/views/git/`. Lessons: a loaded diff must be keyed to its file (stale diff bug); the e2e budget needs `budget.allow` for expected 400/422; new untracked files cannot be restored by `git checkout` after a mutation, so commit before mutating; the quick bar now lists 7 items.
 - **S4e**: remote execution through nodes (run an agent or terminal on a paired node through the mesh,
   streaming output, cancellation, reconnect replay). Reuse the mesh job protocol and the replay pattern.
 - Telemetry: measured token/cache/cost already exist for chat; surface agent usage only when the agent
