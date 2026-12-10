@@ -1,0 +1,58 @@
+{
+  "slug": "interaction",
+  "title": "Tessera interaction: split view, drag-and-drop, pinned folders, keyboard map",
+  "generatedAt": "2026-12-10T00:09:01.007Z",
+  "video": {
+    "mp4": "demo.mp4",
+    "durationSeconds": 76.8,
+    "mp4Bytes": 1556506
+  },
+  "clips": [
+    {
+      "file": "clip-01-split.gif",
+      "title": "Split view: two or more tabs side by side",
+      "startSeconds": 0,
+      "durationSeconds": 26,
+      "bytes": 4006443,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-02-drag.gif",
+      "title": "Drag and drop: reorder, pin, favorite, send to another Space",
+      "startSeconds": 26,
+      "durationSeconds": 18.1,
+      "bytes": 1987777,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-03-folders.gif",
+      "title": "Pinned folders",
+      "startSeconds": 44.1,
+      "durationSeconds": 16.7,
+      "bytes": 1528054,
+      "settings": "10fps 960px 96 colours"
+    },
+    {
+      "file": "clip-04-keyboard.gif",
+      "title": "The keyboard map",
+      "startSeconds": 60.8,
+      "durationSeconds": 16,
+      "bytes": 1580381,
+      "settings": "10fps 960px 96 colours"
+    }
+  ],
+  "screenshots": [
+    "01-split-two.png",
+    "02-split-resized.png",
+    "03-split-bar.png",
+    "04-split-three.png",
+    "05-dragging.png",
+    "06-drop-target.png",
+    "07-pinned-and-favorite.png",
+    "08-folder.png",
+    "09-folder-closed.png",
+    "10-next-space.png",
+    "11-shortcuts.png"
+  ],
+  "errorBudget": "zero unexpected console/page/network errors"
+}

@@ -1,51 +1,51 @@
 {
   "slug": "mesh",
   "title": "Mesh control center: pair real nodes, live telemetry, install a tool, run in a Git worktree, cancel, revoke",
-  "generatedAt": "2026-12-09T19:14:35.360Z",
+  "generatedAt": "2026-12-09T21:05:38.663Z",
   "video": {
     "mp4": "demo.mp4",
-    "durationSeconds": 150.2,
-    "mp4Bytes": 2072548
+    "durationSeconds": 167.8,
+    "mp4Bytes": 2380727
   },
   "clips": [
     {
       "file": "clip-01-access.gif",
       "title": "Locked until signed in, honest empty state",
       "startSeconds": 0,
-      "durationSeconds": 13.4,
-      "bytes": 826790,
+      "durationSeconds": 14.5,
+      "bytes": 772965,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-02-pairing.gif",
       "title": "Pair two real nodes with single-use codes",
-      "startSeconds": 13.4,
-      "durationSeconds": 23.8,
-      "bytes": 1965727,
+      "startSeconds": 14.5,
+      "durationSeconds": 26.8,
+      "bytes": 2253670,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-03-scanner.gif",
       "title": "Environment scanner and a confirmed, real install",
-      "startSeconds": 37.2,
-      "durationSeconds": 29.9,
-      "bytes": 2219612,
+      "startSeconds": 41.3,
+      "durationSeconds": 35.3,
+      "bytes": 2733133,
       "settings": "10fps 960px 96 colours"
     },
     {
       "file": "clip-04-jobs.gif",
       "title": "Run, isolate in a Git worktree, cancel, refuse",
-      "startSeconds": 67.1,
-      "durationSeconds": 61.6,
-      "bytes": 4240834,
-      "settings": "10fps 960px 96 colours"
+      "startSeconds": 76.5,
+      "durationSeconds": 67.6,
+      "bytes": 4052585,
+      "settings": "8fps 880px 80 colours"
     },
     {
       "file": "clip-05-lifecycle.gif",
       "title": "Offline, automatic reconnect, revoke",
-      "startSeconds": 128.7,
-      "durationSeconds": 21.5,
-      "bytes": 1577074,
+      "startSeconds": 144.1,
+      "durationSeconds": 23.7,
+      "bytes": 1991077,
       "settings": "10fps 960px 96 colours"
     }
   ],
