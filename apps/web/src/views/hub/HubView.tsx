@@ -10,6 +10,7 @@ import { useNow } from '../../lib/useNow.ts';
 import { useActions } from '../../shell/useActions.ts';
 import { useShell } from '../../shell/ShellContext.tsx';
 import { useWorkspace } from '../../shell/WorkspaceProvider.tsx';
+import { AgentsPanel } from '../agent/AgentsPanel.tsx';
 import { TerminalsPanel } from '../terminal/TerminalsPanel.tsx';
 import { ProvidersPanel } from './ProvidersPanel.tsx';
 import { PricesPanel, UsagePanel } from './UsagePanels.tsx';
@@ -18,6 +19,7 @@ import { PricesPanel, UsagePanel } from './UsagePanels.tsx';
 export function HubView() {
   const { kinds } = useShell();
   const hasTerminals = kinds.some((k) => k.id === 'terminal' && k.available);
+  const hasAgents = kinds.some((k) => k.id === 'agent' && k.available);
   const providers = useResource(() => hubApi.providers());
   const sessions = useResource(() => hubApi.sessions());
   const prices = useResource(() => hubApi.prices());
@@ -62,6 +64,11 @@ export function HubView() {
           }
         />
       </div>
+      {hasAgents && (
+        <div className="col-span-full">
+          <AgentsPanel />
+        </div>
+      )}
       {hasTerminals && (
         <div className="col-span-full">
           <TerminalsPanel />

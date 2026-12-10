@@ -12,6 +12,7 @@ describe('resolveKinds', () => {
       'mesh',
       'utilities',
       'session',
+      'agent',
       'terminal',
       'settings',
     ]);
@@ -47,6 +48,14 @@ describe('resolveKinds', () => {
     // A daemon whose PTY library did not load does not advertise it, so the kind is unavailable.
     expect(terminal(['hub', 'mesh'], ['terminal'])?.available).toBe(false);
     expect(terminal(['terminal'], [])?.available).toBe(false);
+  });
+
+  it('a coding agent needs its own capability and opens a new tab each time', () => {
+    const agent = (caps: Parameters<typeof resolveKinds>[0], impl: string[]) =>
+      resolveKinds(caps, new Set(impl)).find((k) => k.id === 'agent');
+    expect(agent(['agent'], ['agent'])).toMatchObject({ available: true, multiple: true });
+    expect(agent(['hub', 'terminal'], ['agent'])?.available).toBe(false);
+    expect(agent(['agent'], [])?.available).toBe(false);
   });
 
   it('settings needs no daemon capability, only the module', () => {

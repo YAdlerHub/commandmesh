@@ -34,6 +34,14 @@ const HUB_KINDS = [
     needs: 'hub',
   },
   {
+    id: 'agent',
+    label: 'Coding agent',
+    summary:
+      'A coding agent (Gemini CLI, Claude, or your own) that works in a folder and asks before it acts.',
+    multiple: true,
+    needs: 'agent',
+  },
+  {
     id: 'terminal',
     label: 'Terminal',
     summary: 'A shell on the machine the daemon runs on. It keeps running when you close the page.',

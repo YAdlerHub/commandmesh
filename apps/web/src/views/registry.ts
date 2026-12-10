@@ -1,5 +1,6 @@
 import type { Tab } from '@aetheros/shared';
 import type { ComponentType } from 'react';
+import { AgentView } from './agent/AgentView.tsx';
 import { HubView } from './hub/HubView.tsx';
 import { SessionView } from './hub/SessionView.tsx';
 import { MeshView } from './mesh/MeshView.tsx';
@@ -20,6 +21,7 @@ export interface TabViewProps {
 export const TAB_COMPONENTS: Readonly<Record<string, ComponentType<TabViewProps>>> = {
   hub: HubView,
   session: SessionView,
+  agent: AgentView,
   terminal: TerminalView,
   mesh: MeshView,
   settings: SettingsView,
