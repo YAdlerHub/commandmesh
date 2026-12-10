@@ -4,7 +4,7 @@ import {
   type AgentItem,
   type AgentSessionDetail,
 } from '@aetheros/shared';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -516,5 +516,25 @@ describe('following events', () => {
     s.service.stop(first);
     const third = await start(s);
     expect(s.service.list().map((x) => x.id)).toEqual([second, third]);
+  });
+});
+
+// What `npm install -g` leaves on Windows is a .cmd file, not a program. Only a real Windows run can
+// show that the quoting reaches cmd.exe and the agent answers; the unit tests in launch.test.ts show
+// the command line that is built.
+describe.runIf(process.platform === 'win32')('an agent that is only a Windows .cmd file', () => {
+  it('starts through cmd.exe, passes its arguments on and streams a reply', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'agent shim '));
+    folders.push(dir);
+    const shim = join(dir, 'fake agent.cmd');
+    writeFileSync(
+      shim,
+      `@"${process.execPath}" --disable-warning=ExperimentalWarning "${FAKE_AGENT}" %*\r\n`,
+    );
+    const s = setup({ command: shim, args: ['--acp'] });
+    const id = await start(s);
+    prompt(s, id, 'hello through a shim');
+    await idle(s, id);
+    expect(itemsOf(s, id, 'agent')[0]?.text).toBe('You said: hello through a shim');
   });
 });

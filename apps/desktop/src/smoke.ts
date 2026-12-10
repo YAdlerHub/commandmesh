@@ -89,6 +89,18 @@ export async function runSmokeTest(desktop: DesktopApp): Promise<void> {
       const terminal = health.capabilities.includes('terminal')
         ? await (${terminalRoundTrip.toString()})(state ? state.platform : '')
         : { ok: false, detail: 'the daemon does not offer terminals (the library did not load)' };
+      // The coding-agent client ships inside the daemon bundle; its registry must answer, and the
+      // two agents the app knows about must be listed (installed or not, with the reason).
+      const agents = health.capabilities.includes('agent')
+        ? await fetch('/api/v1/agent/agents').then(async (r) => {
+            const list = r.ok ? await r.json() : [];
+            const ids = list.map((a) => a.id);
+            return {
+              ok: ids.includes('gemini') && ids.includes('claude'),
+              detail: r.ok ? 'agents: ' + ids.join(', ') : 'the agent list answered ' + r.status,
+            };
+          })
+        : { ok: false, detail: 'the daemon does not offer coding agents' };
       // Wait for React to draw the real shell (the framed content card), not just the empty #root.
       const shell = () => document.querySelector('[data-testid="frame"]');
       for (let i = 0; i < 100 && !shell(); i++) await new Promise((r) => setTimeout(r, 100));
@@ -101,6 +113,7 @@ export async function runSmokeTest(desktop: DesktopApp): Promise<void> {
         daemonVersion: health.version,
         rendered: !!shell(),
         terminal,
+        agents,
       };
     })()`)) as {
       title: string;
@@ -108,11 +121,13 @@ export async function runSmokeTest(desktop: DesktopApp): Promise<void> {
       rendered: boolean;
       daemonVersion: string;
       terminal: { ok: boolean; detail: string };
+      agents: { ok: boolean; detail: string };
     };
 
     if (!report.hasBridge) throw new Error('the preload bridge is missing');
     if (!report.rendered) throw new Error('the UI did not render');
     if (!report.terminal.ok) throw new Error(`terminals do not work: ${report.terminal.detail}`);
+    if (!report.agents.ok) throw new Error(`coding agents do not work: ${report.agents.detail}`);
     const line = `SMOKE_OK ${JSON.stringify(report)}`;
     process.stdout.write(`${line}\n`);
     // A GUI-subsystem Windows exe does not reliably write to a console, so CI reads this file.
