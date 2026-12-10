@@ -5,7 +5,7 @@ so that you can continue without the earlier conversation. It says what the proj
 owner asked for, what is built and what is only claimed, how to run and prove everything, every trap
 that cost time, and the exact next steps. Where something is unverified it says so.
 
-Last updated: 10 Dec 2026, in the middle of stage **S4c** (coding-agent sessions). Written by the
+Last updated: 10 Dec 2026, at the end of stage **S4c** (coding-agent sessions), before S4d. Written by the
 Claude session `https://claude.ai/code/session_01Q4Q9nkkFhE7oN6G8xXRo95`.
 
 ---
@@ -19,18 +19,21 @@ Claude session `https://claude.ai/code/session_01Q4Q9nkkFhE7oN6G8xXRo95`.
    a node agent (`node-agent/`) lets other machines run work. An Android app (`apps/mobile`) is planned,
    not started.
 2. **Where it stands.** Built and proven on Linux, with Windows and macOS covered by CI only: P0, P1,
-   P2, S0, S1 (shell), S2 (interaction), S4a (AI chat + key vault), S4b (terminals). **S4c (coding
-   agents over ACP) is built and passes its tests locally but is not yet proven, documented or
-   pushed.** Everything after S4 (tasks, workflows, memory, utilities, Android, hardening) is not
-   started.
+   P2, S0, S1 (shell), S2 (interaction), S4a (AI chat + key vault), S4b (terminals), **S4c (coding
+   agents over ACP: built, mutation-checked, proven by a recording, documented in
+   `docs/features/agent-sessions.md`; no live agent session has ever been run)**. S4d/e (diffs, Git/PR
+   controls, remote execution) and everything after (tasks, workflows, memory, utilities, Android,
+   hardening) is not started.
 3. **Branch and PR.** One branch, `claude/bold-cerf-oro1vd`, one long-lived **draft** PR, #2 on
    `YAdlerHub/commandmesh`. Never push anywhere else, never merge, never mark it ready: the repository
-   owner signs off. **The S4c commits are pushed and CI is green on `3f1d238`** (all seven jobs accounted
-   for: six success, the draft-release job skipped by design), including the Windows logic job that
-   ran the agent tests and the real `.cmd`-shim test, and the Windows installer's smoke test. The PR
-   body has no S4c section yet (§8).
-4. **The next thing to do** is §8: finish S4c (mutation checks, proof recording, feature doc, roadmap
-   and licence-register edits, the Phase Gate, push, CI, PR body, send the proof to the owner).
+   owner signs off. **CI was green on `3f1d238`/`e4c40ab`** (all seven jobs accounted for: six success,
+   the draft-release job skipped by design), including the Windows logic job that ran the agent tests
+   and the real `.cmd`-shim test, and the Windows installer's smoke test. The later S4c commits
+   (e2e gap closures, icon/"Not finished"/Hub-row fixes, proof recording, feature doc) are pushed with
+   the Phase Gate described in §8; read the check-runs of the current head with the command in §10
+   rather than trusting this sentence.
+4. **The next thing to do** is §8 part B: **S4d** (diff viewer + Git/PR controls), then S4e (remote
+   execution through nodes), then P4 to P9.
 5. **Rules that always apply** are in `AGENTS.md` and §1. The short form: make decisions yourself
    (the owner does not want to be asked), prove every user-visible feature with a real recording of
    real clicking and typing, never claim something works that you did not verify, keep the UI flat, dense
@@ -275,7 +278,7 @@ cannot be bundled into `daemon.mjs`, so `scripts/bundle.ts` marks it external, c
 in the app's `package.json`; the smoke test starts a real terminal in the installed app. CI: all green.
 Not sandboxed: the folder only sets where the shell starts.
 
-### S4c: coding agents over ACP (IN PROGRESS; this is where the work stopped)
+### S4c: coding agents over ACP (BUILT; see §7 and `docs/features/agent-sessions.md`)
 
 See §7 for everything about it.
 
@@ -481,21 +484,34 @@ StartForm,Items,AgentsPanel,status}.tsx`, registry, `nav.ts` entry, Hub panel.
 
 ### 7.5 Verified so far (this container, Linux)
 
-- `pnpm exec vitest run`: **54 files passed, 1 skipped; 618 tests passed, 3 skipped**.
-- `pnpm verify` green (format, typecheck, lint `--max-warnings=0`, tests, production build including the
-  desktop bundle).
-- Browser e2e: **134 passed** (full suite, plain). _Not yet re-run_ under six busy loops or with
-  `E2E_SLOW_SAVE=700` since S4c landed.
-- Desktop e2e under Xvfb: **9 passed**. Packaged `--smoke-test`: `SMOKE_OK` with
+- **Unit/integration** (per file): shared `agent.test` 14; `launch` 6; `registry` 5; `service` 29 (+1
+  Windows-only, skipped on Linux); HTTP `agent.test` 12; web `diff` 8, `status` 6, `icons` 2. Before the
+  late UI fixes the whole repo was 54 files / 618 tests passed (+3 skipped). **Re-run it in the Phase
+  Gate; do not trust these numbers over a fresh run.**
+- **Browser e2e** `e2e/coding-agent.spec.ts`: 16/16. The full suite was 134/134 before the late
+  additions. Under six busy loops and with `E2E_SLOW_SAVE=700` it must be re-run at each gate.
+- **Mutation checks, all caught:** daemon/shared M1 auto-approve; M2 cancel approves; M3 unknown option
+  accepted; M4 different second answer accepted; M5 duplicate prompt; M6 reducer without the `seq`
+  guard; M7 Stop leaves approval pending; M8 agent inherits `AETHEROS_*`; M9 `cmd.exe` metacharacters
+  allowed; M10 stubborn agent not ended by the grace timer. Web: W1 a button takes focus when an
+  approval appears (**first survived**: the test clicked the composer before typing, which hid it; the
+  test now only asserts `toBeFocused()` on the composer); W2 answered approval keeps its buttons; W4
+  streamed deltas not applied; W5 no reconnect (**there was no browser test for it**; a new test cuts
+  the first events request with `route.abort('connectionreset')`); W6 diff add/del swapped.
+- **Found by looking at the recording, fixed:** the tab showed a "?" icon (no `agent` icon; a test now
+  requires a real icon for every openable kind), a cancelled tool call still said "Waiting" (now "Not
+  finished", turned neutral only for unfinished calls), two Hub rows looked identical (the chosen
+  label now comes first).
+- **Proof:** `pnpm proof agent --commit` passed ("PROOF OK: agent"): demo.mp4 (2.6 min), 8 chapter GIFs,
+  14 PNGs in `docs/features/media/agent/`. Captions say the agent is a protocol-faithful stand-in.
+- **Desktop:** `xvfb-run` desktop e2e 9/9; packaged `--smoke-test` prints `SMOKE_OK` with
   `"agents":{"ok":true,"detail":"agents: gemini, claude"}` and the terminal round trip.
-- CI on `3f1d238`: Ubuntu verify + browser e2e, Xvfb desktop e2e, macOS logic tests, **Windows logic tests
+- **CI:** Ubuntu verify + browser e2e, Xvfb desktop e2e, macOS logic tests, **Windows logic tests
   (including the real `.cmd` shim launching the fake agent through `cmd.exe`)** and the Windows
-  installer build/install/smoke job all passed. The first Windows run had found two real problems
-  (see §6: the PATH delimiter and the EBUSY teardown), fixed at the root.
+  installer build/install/smoke job passed on `3f1d238` and `e4c40ab`. The first Windows run had found
+  two real problems (see §6: the PATH delimiter and the EBUSY teardown), fixed at the root.
 - Real Gemini CLI 0.73.0: handshake and `auth_required` verified (opt-in test). **No real agent turn
   was ever run** (needs a login this container does not have).
-- Fake agent driven by the real SDK client: initialize, auth-required, authenticate, edit permission
-  flow, diff content, streaming.
 
 ### 7.6 Honest limitations (must be repeated in the feature doc and PR)
 
@@ -515,49 +531,11 @@ StartForm,Items,AgentsPanel,status}.tsx`, registry, `nav.ts` entry, Hub panel.
 
 ## 8. Exactly what to do next (ordered)
 
-State at handoff: S4c is pushed (`6e08f5c` … `37fd7f0`, then this journal and three Windows fixes,
-head `3f1d238` at the time of writing; use `git log` for the current head). CI on it is green. **The PR
-body has no S4c section, there is no recorded proof and no feature doc yet.** I was starting the mutation
-checks when the owner asked for this handoff.
-
-**A. Finish S4c (task #16)**
-
-1. **Mutation checks** on the rules that must never regress. Pattern: edit the source, run only the
-   relevant test file, expect a failure, then `git checkout -- <file>`.
-   - `core/src/agent/service.ts` `onPermission`: resolve the first option immediately (auto-approve) →
-     service and e2e "waits for you" tests must fail.
-   - `cancelOne`: resolve `{outcome:'selected', optionId: <first>}` instead of `cancelled` → "Stop
-     cancels a waiting approval" must fail.
-   - `answer`: drop the `pending.options.has(optionId)` check → unknown-option test must fail.
-   - `answer`: allow a different second answer → "already answered" test must fail.
-   - `send`: drop prompt-id de-duplication → duplicate-prompt test must fail.
-   - `applyAgentEvent` (shared): drop the `seq` idempotency guard → reducer test must fail.
-   - Web: make Enter in the composer answer the pending approval → e2e "Enter can never answer" fails.
-     Any mutation that survives is a real test gap: strengthen the test, not the mutation.
-2. **Proof scenario** `scripts/proof/scenarios/agent.ts` (slug `agent`), modelled on
-   `scripts/proof/scenarios/terminal.ts` and `hub.ts`: register the fake agent through the owner API
-   (`process.execPath` + `--disable-warning=ExperimentalWarning` + the fake-agent path; see
-   `addFakeAgent` in `e2e/coding-agent.spec.ts`), then with real typing and clicking: start the agent in
-   a temp folder, send `/edit notes.txt`, show the **waiting** approval, click Allow, show the diff;
-   a second run where the person rejects; Stop during streaming; the sign-in panel; the Hub list with
-   "N to approve". Captions must say the agent is a protocol-faithful fake. Run
-   `pnpm proof agent --commit` (needs `pnpm build` first). Media lands in
-   `docs/features/media/agent/`.
-3. **Docs**: `docs/features/agent-sessions.md` with the same headings as `docs/features/terminal.md`
-   (What it does, Architecture, Try it, Tests, Proof, Honest limitations, README-ready snippet), using
-   §7 of this journal. Update `docs/ROADMAP.md` (add an S4c row and a paragraph in the status block),
-   `README.md` showcase, `docs/research/licenses.md` (flip `@agentclientprotocol/sdk` from "Planned for
-   S4c" to "In use (S4c)"). No shortcut changes, so `docs/features/interaction.md` stays.
-4. **Phase Gate**: `pnpm verify`; `pnpm e2e` plain; again under six busy loops; again with
-   `E2E_SLOW_SAVE=700`; `pnpm e2e:desktop` under `xvfb-run`; packaged `--smoke-test`; a **clean-checkout
-   verify** (clone the committed files, `pnpm install --frozen-lockfile`, `pnpm verify`).
-5. **Push** `git push -u origin claude/bold-cerf-oro1vd` (retry network errors with backoff). Poll the
-   check-runs of the new head until all seven jobs complete (Windows and macOS included). Fix root
-   causes if red; never skip or retry to green.
-6. **PR #2 body**: start from the live body, add the S4c summary and a verification block in the S4b
-   format (commands run and results, mutation checks, "not verified" list), link media pinned to the
-   commit SHA, keep the required footer, still a draft. PATCH with `--input <file>`.
-7. `SendUserFile` the proof MP4 and key PNGs; mark task #16 completed.
+State at handoff: **S4c is finished** (task #16): contract, daemon, web, 16 browser tests, 15 mutation
+checks, recorded proof, feature doc, roadmap/README/licence-register updates. The PR body carries an S4c
+section. The only open S4c items are the honest limitations in §7.6 (no live agent; no sandbox; sessions
+in memory) and the owner's real-PC Windows try-out. Use `git log` for the current head and read its
+check-runs (§10) before building on it.
 
 **B. Then the rest of P3**
 

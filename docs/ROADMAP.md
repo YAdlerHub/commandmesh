@@ -14,7 +14,7 @@ and `docs/features/<slug>.md` written. Nothing is marked done on the strength of
 | S2    | Split view, drag-and-drop, pinned folders, full keyboard map              | **Built**   |
 | S4a   | Hub: provider keys, streaming chat tabs, routing, measured usage          | **Built**   |
 | S4b   | Hub: persistent terminal tabs (real shells that outlive the page)         | **Built**   |
-| S4c   | Hub: coding-agent sessions over ACP, with approvals                       | In progress |
+| S4c   | Hub: coding-agent sessions over ACP, with approvals                       | **Built**   |
 | P3    | View 1: AI & CLI Hub (ACP client, provider router, PTY tabs, telemetry)   | In progress |
 | P4    | View 3: Task board                                                        | Not started |
 | P5    | View 2: Workflow canvas                                                   | Not started |
@@ -49,14 +49,22 @@ Verified by unit and daemon tests (including a real shell), 10 browser e2e with 
 and a recorded, asserted proof, and the packaged Linux app's smoke test starts a terminal. **Not
 verified:** a Windows desktop (CI runs the real-shell tests under ConPTY and the installer's smoke
 test starts a terminal, but nobody has used one), and a terminal is **not sandboxed** (the folder only
-sets where it starts). Still to come in P3: ACP agent sessions with approvals (S4c), diffs, Git/PR
+sets where it starts). Still to come in P3: diffs of the working tree, Git/PR
 controls and remote execution through nodes (S4d/e). See `docs/features/terminal.md`.
 
-S4c is **In progress**: the daemon side (an ACP client, a registry of agents, sessions with approvals
-that only a person can answer) and the tab are written and pass their tests against a
-protocol-faithful fake agent (real SDK, real child processes), plus a handshake with the real Gemini
-CLI. It has no recorded proof, feature doc or CI run yet, so it is not called Built. Where it stopped
-and what remains is in [`docs/JOURNAL.md`](JOURNAL.md) §7–8.
+S4c is **Built**, not Done: coding-agent tabs start an agent (Gemini CLI, Claude through its adapter, or
+one you add) as a child process of the daemon over the Agent Client Protocol, stream its replies, plans,
+thoughts and tool calls, show edits as diffs, and park every permission request until a person answers
+it: nothing in the daemon or the page can pick an option on its own, Enter in the message box cannot,
+and Stop cancels, it never approves. A session outlives the page and resumes after a dropped
+connection. Verified by unit and daemon tests with real child processes and the real SDK, 16 browser
+e2e with axe, 15 mutation checks (all caught, after one test was strengthened and one missing
+reconnect test was added), CI on Windows and macOS (it found and fixed two real Windows problems), a
+recorded, asserted proof, and the packaged Linux app's smoke test. **Not verified:** any live agent
+session. The tests and the recording use a protocol-faithful stand-in agent; the real Gemini CLI was
+checked only as far as its handshake and its "sign in first" answer, and the Claude adapter was not
+installed. Agents are **not sandboxed**, and sessions live in memory. See
+`docs/features/agent-sessions.md`.
 
 P2 is **Built**, not Done: it is verified on Linux, and Windows CI builds both installers, installs
 them silently and smoke-launches the installed app. Still outstanding is trying it on a real Windows

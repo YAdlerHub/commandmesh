@@ -11,8 +11,11 @@ platform for your AI CLIs, model subscriptions, computers and phone.
 > provider keys, streaming chat tabs, fallback only before output, and token counts as the
 > providers reported them. It was verified against local stand-ins for the providers; **no live
 > provider has been tried**. **Terminal tabs** run a real shell in the daemon that keeps going when
-> the page closes (not sandboxed; verified on Linux, on Windows only through CI). The Hub's agent
-> sessions and the other four views are not built yet, and the app says so instead of faking them. Tessera is a provisional name (no
+> the page closes (not sandboxed; verified on Linux, on Windows only through CI). **Coding-agent
+> tabs** run an ACP agent (Gemini CLI, Claude through its adapter, or your own) that asks before it
+> acts: only a person can answer a permission request, and Stop cancels, never approves. They were
+> verified against a stand-in agent; **no live agent session has been run**. Git/PR controls, remote
+> execution and the other four views are not built yet, and the app says so instead of faking them. Tessera is a provisional name (no
 > trademark search yet); internal identifiers still say `aetheros`. Windows CI builds the
 > installers, installs them silently and smoke-launches the installed app; trying it on a real PC
 > (tray icon, shortcut) is still the final check. Live progress:
@@ -27,6 +30,8 @@ platform for your AI CLIs, model subscriptions, computers and phone.
 
 ![Terminal tabs: a real shell that keeps running when the page goes away](docs/features/media/terminal/clip-03-persist.gif)
 
+![Coding-agent tabs: they ask, you decide](docs/features/media/agent/clip-03-allow.gif)
+
 ![Pairing a real node and watching live telemetry](docs/features/media/mesh/clip-02-pairing.gif)
 
 ![Quick command bar: Ctrl+Shift+Space, then run a command on a node](docs/features/media/desktop/clip-04-run.gif)
@@ -36,7 +41,8 @@ More: [Desktop app feature doc and full recording](docs/features/desktop.md) ·
 [Tessera shell](docs/features/shell.md) ·
 [Split view, drag-and-drop, folders, keyboard](docs/features/interaction.md) ·
 [AI & CLI Hub: keys, streaming chat, routing, usage](docs/features/hub-chat.md) ·
-[Terminal tabs](docs/features/terminal.md) · [Research and decision record](docs/decisions/0001-ui-direction.md)
+[Terminal tabs](docs/features/terminal.md) ·
+[Coding-agent tabs (ACP)](docs/features/agent-sessions.md) · [Research and decision record](docs/decisions/0001-ui-direction.md)
 
 ## Quick start
 
