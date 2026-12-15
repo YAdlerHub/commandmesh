@@ -31,7 +31,7 @@ let origin: string;
 const folders: string[] = [];
 
 const tmp = (): string => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tessera-git-')));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'tessera-git-')));
   folders.push(dir);
   return dir;
 };

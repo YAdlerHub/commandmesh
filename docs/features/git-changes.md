@@ -1,6 +1,6 @@
 # AI & CLI Hub, part 4: Git changes tab (S4d)
 
-> **Status: written, not yet gated.** Local checks pass; the Windows CI logic job has one failing test (temp-path form). Not called Built until CI is green.
+> **Status: built.** Local checks pass and all 7 CI jobs are green (PR #3, `27e2455`) after the Windows temp-path test fix. Not re-run under CPU load or with `E2E_SLOW_SAVE`; no real GitHub pull request was ever opened through `gh`.
 
 See what changed in a repository, read a line diff of each file, stage, commit, switch or create a
 branch, push, and open a pull request, in a tab. It works on the folder you point it at, on the
