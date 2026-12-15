@@ -8,10 +8,9 @@
 
 **Where things are**
 
-- Branch `claude/bold-cerf-oro1vd`, PR #2 on `YAdlerHub/commandmesh`: **draft, never merge** (owner signs off).
-- Built and gated: P0-P2, S0-S2, S4a (chat), S4b (terminals), **S4c (ACP coding agents)**.
-- S4d (Git changes tab) is **written, not gated**: local verify, browser e2e (145), desktop e2e (9) and the packaged
-  smoke test passed; **Windows logic CI is red on one test**. PR #2's body has no S4d section yet.
+- PR #2 was merged by the owner. Work continues on `claude/bold-cerf-oro1vd` (restarted from main) in draft PR #3: **never merge** (owner signs off).
+- Built and gated: P0-P2, S0-S2, S4a (chat), S4b (terminals), S4c (ACP coding agents), **S4d (Git changes)**.
+- S4d CI is green on all 7 jobs (`27e2455`); the Windows test was fixed with `realpathSync.native`.
 - Not started: S4e, P4 tasks, P5 workflows, P6 memory, P7 utilities, P8 Android (needs `dl.google.com` allowed), P9.
 
 **Next 5 steps**
